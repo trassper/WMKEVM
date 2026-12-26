@@ -1,4 +1,4 @@
-const CACHE_NAME = 'evm-test-2027-v1';
+const CACHE_NAME = 'evm-test-2027-v2';
 
 const APP_SHELL = [
   './',
@@ -21,7 +21,10 @@ self.addEventListener('install', event => {
       await Promise.allSettled(OPTIONAL_PDFJS.map(url => cache.add(url)));
     })
   );
-  self.skipWaiting();
+});
+
+self.addEventListener('message', event => {
+  if (event.data && event.data.type === 'SKIP_WAITING') self.skipWaiting();
 });
 
 self.addEventListener('activate', event => {
