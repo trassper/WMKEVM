@@ -265,10 +265,18 @@
     <p class="footer">PDF.js Version · Home-Bildschirm-sicher mit echtem Zurück<br><span style="font-size:0.7rem; opacity:0.8;">Haftung ausgeschlossen · Kein offizielles Nachschlagewerk · Nur zur Unterstützung im Einsatz</span></p>
   </div>
 
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.4.168/pdf.min.mjs" type="module"></script>
   <script type="module">
-    import * as pdfjsLib from 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.4.168/pdf.min.mjs';
-    pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.4.168/pdf.worker.min.mjs';
+    let pdfjsLib = null;
+    const pdfjsReady = import('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.4.168/pdf.min.mjs')
+      .then(module => {
+        pdfjsLib = module;
+        pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.4.168/pdf.worker.min.mjs';
+        return true;
+      })
+      .catch(error => {
+        console.warn('PDF.js konnte nicht geladen werden – die Navigation bleibt verfügbar.', error);
+        return false;
+      });
 
     const FAVORITES_KEY = 'evm-favorites-v1';
     const THEME_KEY = 'evm-theme-v1';
@@ -1194,8 +1202,15 @@
       document.getElementById('missingPdfNotice').classList.add('hidden');
       pdfCanvas.classList.add('hidden');
       pdfPageInfo.textContent = 'Lade PDF…';
+      pdfPrevButton.disabled = true;
+      pdfNextButton.disabled = true;
       try {
-        pdfDoc = await pdfjsLib.getDocument(url).promise;
+        const ready = await pdfjsReady;
+        if (currentOpenPdf !== url) return;
+        if (!ready) throw new Error('PDF.js nicht verfügbar');
+        const document = await pdfjsLib.getDocument(url).promise;
+        if (currentOpenPdf !== url) return;
+        pdfDoc = document;
         currentPage = 1;
         pdfCanvas.classList.remove('hidden');
         await renderCurrentPage();
@@ -1203,7 +1218,9 @@
         if (currentOpenPdf !== url) return;
         pdfPageInfo.textContent = 'Original-PDF nicht verfügbar';
         const notice = document.getElementById('missingPdfNotice');
-        notice.textContent = 'Die Original-PDF ist nicht erreichbar: ' + url + '. Bitte Dateipfad, Internetverbindung und die freigegebenen PDF-Dateien prüfen.';
+        notice.textContent = pdfjsLib
+          ? 'Die Original-PDF ist nicht erreichbar: ' + url + '. Bitte Dateipfad, Internetverbindung und die freigegebenen PDF-Dateien prüfen.'
+          : 'Der PDF-Viewer konnte nicht geladen werden. Die Algorithmen- und Medikamentennavigation bleibt verfügbar. Für die PDF-Anzeige ist aktuell eine Internetverbindung bzw. der bereits heruntergeladene PDF-Viewer erforderlich.';
         notice.classList.remove('hidden');
         pdfPrevButton.disabled = true;
         pdfNextButton.disabled = true;
@@ -1450,6 +1467,10 @@
       structuredMedicationBox.classList.add('hidden');
       structuredMedicationContent.innerHTML = '';
       pdfDoc = null;
+      currentOpenPdf = '';
+      document.getElementById('missingPdfNotice').classList.add('hidden');
+      document.getElementById('missingPdfNotice').textContent = 'Die Original-PDF konnte nicht geladen werden.';
+      pdfCanvas.classList.remove('hidden');
       const context = pdfCanvas.getContext('2d');
       context.clearRect(0, 0, pdfCanvas.width || 1, pdfCanvas.height || 1);
       pdfCanvas.width = 1;
@@ -1469,7 +1490,7 @@
       if (!('caches' in window)) return;
       const urls = [...algorithms.map(a => a.pdf), ...Object.values(medications).map(m => m.pdf)];
       try {
-        const cache = await caches.open('evm-app-v2');
+        const cache = await caches.open('evm-app-v6');
         await Promise.all(urls.map(url => cache.add(url).catch(() => null)));
       } catch {}
     }
