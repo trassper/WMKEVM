@@ -137,10 +137,14 @@
     .med-accordion .med-accordion-content { padding: 0 15px 15px; }
     .med-accordion .med-info-list { color: inherit; }
     .med-info-placeholder { color: var(--muted); margin: 0; line-height: 1.5; font-size: .9rem; }
-    .chip-row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
-    .chip {
-      background: #fff5f5; color: var(--brand); border: 1px solid #f2c8c8; border-radius: 999px; padding: 8px 12px; font-size: 0.88rem; font-weight: 700;
-    }
+    .app-notice { margin: 8px 0; padding: 12px; border-radius: 12px; background: #fff9e6; border: 1px solid #a47700; color: #553b00; font-size: .86rem; line-height: 1.4; }
+    .app-notice .status-actions, .version-panel .status-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+    .status-actions button { min-height: 44px; }
+    .version-panel { margin-top: 24px; padding: 14px; border: 1px solid var(--border); border-radius: 16px; background: var(--card); color: var(--muted); font-size: .8rem; line-height: 1.45; }
+    .version-panel h2 { font-size: .88rem; color: var(--text); margin: 0 0 6px; }
+    .version-panel p { margin: 5px 0; }
+    .version-panel p:empty { display: none; }
+    body.dark .app-notice { background: #372b16; color: #ffe2a0; border-color: #896b2e; }
     .stack-title { margin: 0 0 10px; font-size: 1rem; font-weight: 800; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
     .empty-box { color: var(--muted); background: color-mix(in srgb, var(--card) 96%, #fafbfc); border: 1px dashed var(--border); border-radius: 18px; padding: 14px; line-height: 1.5; }
     .hidden { display: none !important; }
@@ -168,19 +172,6 @@
   </style>
 </head>
 <body>
-  <div id="appVersionBar" style="background:#edf1f7;color:#27364c;border-bottom:1px solid #d5dce5;padding:8px 14px;text-align:center;font-size:12px;line-height:1.45;">
-    <strong>EVM-WMK 2027 · Version 2027.1.2 · Stand: 26.12.2026</strong>
-    <div id="offlineTestStatus" role="status" aria-live="polite" style="margin-top:4px;">Offline-Status wird geprüft.</div>
-    <div id="updateStatus" role="status" aria-live="polite" style="margin-top:3px;"></div>
-    <div id="updateNotice" class="hidden" style="margin:6px auto 0;padding:8px;border:1px solid #bd8f1c;border-radius:10px;background:#fff9e6;">Neue Version verfügbar.
-      <button id="installUpdateBtn" type="button" style="min-height:40px;padding:4px 12px;border:1px solid #a37a15;border-radius:8px;background:#fff;color:#27364c;font-weight:700;">Jetzt aktualisieren</button>
-      <button id="dismissUpdateBtn" type="button" style="min-height:40px;padding:4px 12px;border:1px solid #9faab7;border-radius:8px;background:#fff;color:#27364c;font-weight:600;margin-left:6px;">Später</button>
-    </div>
-    <div style="display:flex;justify-content:center;flex-wrap:wrap;gap:6px;margin-top:7px;">
-      <button id="checkOfflineBtn" type="button" style="min-height:40px;padding:4px 10px;border:1px solid #b0becf;border-radius:8px;background:#fff;color:#27364c;">Offline prüfen</button>
-      <button id="checkUpdatesBtn" type="button" style="min-height:40px;padding:4px 10px;border:1px solid #b0becf;border-radius:8px;background:#fff;color:#27364c;">Updates suchen</button>
-    </div>
-  </div>
   <div id="disclaimerModal" class="modal-overlay hidden">
     <div class="modal-card">
       <h2 class="modal-title">Wichtiger Hinweis</h2>
@@ -199,6 +190,15 @@
     </div>
   </div>
   <div class="app">
+    <div id="updateNotice" class="app-notice hidden">
+      <strong>Neue Version verfügbar.</strong>
+      <div class="status-actions">
+        <button id="installUpdateBtn" class="primary-btn" type="button">Jetzt aktualisieren</button>
+        <button id="dismissUpdateBtn" class="secondary-btn" type="button">Später</button>
+      </div>
+    </div>
+    <div id="activeUpdateStatus" class="app-notice hidden" role="status" aria-live="polite"></div>
+    <div id="offlineWarning" class="app-notice hidden" role="status" aria-live="polite"></div>
     <header class="header">
       <div class="topbar">
         <button id="backButton" class="back-btn hidden" type="button">← Zurück</button>
@@ -235,7 +235,6 @@
       <article class="detail-card">
         <h2 class="detail-title" id="detailTitle"></h2>
         <p class="detail-text" id="detailDescription"></p>
-        <div class="chip-row" id="detailTags"></div>
         <div id="structuredMedicationBox" class="hidden" style="margin-top:14px;">
           <div class="med-structured-grid" id="structuredMedicationContent"></div>
         </div>
@@ -275,6 +274,15 @@
       </article>
     </section>
 
+    <section id="versionPanel" class="version-panel" aria-label="App-Version und Offline-Status">
+      <h2>EVM-WMK 2027 · Version 2027.1.3 · Stand: 26.12.2026</h2>
+      <p id="offlineTestStatus" role="status" aria-live="polite">Offline-Status wird geprüft.</p>
+      <p id="updateStatus" role="status" aria-live="polite"></p>
+      <div class="status-actions">
+        <button id="checkOfflineBtn" class="secondary-btn" type="button">Offline prüfen</button>
+        <button id="checkUpdatesBtn" class="secondary-btn" type="button">Updates suchen</button>
+      </div>
+    </section>
     <p class="footer">PDF.js Version · Home-Bildschirm-sicher mit echtem Zurück<br><span style="font-size:0.7rem; opacity:0.8;">Haftung ausgeschlossen · Kein offizielles Nachschlagewerk · Nur zur Unterstützung im Einsatz</span></p>
   </div>
 
@@ -1179,7 +1187,6 @@
     const detailToolbarTitle = document.getElementById('detailToolbarTitle');
     const detailTitle = document.getElementById('detailTitle');
     const detailDescription = document.getElementById('detailDescription');
-    const detailTags = document.getElementById('detailTags');
     const structuredMedicationBox = document.getElementById('structuredMedicationBox');
     const structuredMedicationContent = document.getElementById('structuredMedicationContent');
     const medGrid = document.getElementById('medGrid');
@@ -1325,6 +1332,7 @@
         resetDetailSections();
       }
       currentMode = mode;
+      document.getElementById('versionPanel').classList.remove('hidden');
       tabAlgorithms.classList.toggle('active', mode === 'algorithms');
       tabMedications.classList.toggle('active', mode === 'medications');
       homeAlgorithmsView.classList.toggle('hidden', mode !== 'algorithms');
@@ -1336,7 +1344,7 @@
 
     function renderAlgorithms(filter = '') {
       const term = filter.trim().toLowerCase();
-      const filtered = algorithms.filter(item => item.code.toLowerCase().includes(term) || item.title.toLowerCase().includes(term));
+      const filtered = algorithms.filter(item => [item.code, item.title, ...item.tags].some(value => value.toLowerCase().includes(term)));
       algorithmGrid.innerHTML = filtered.map(item => `
         <article class="algo-card" data-code="${item.code}" tabindex="0" role="button" aria-label="${item.code} ${item.title}">
           <button class="fav-btn ${isFavorite(item.code) ? 'active' : ''}" data-favorite="${item.code}" type="button" aria-label="Favorit ${item.code}">${isFavorite(item.code) ? '★' : '☆'}</button>
@@ -1360,7 +1368,7 @@
 
     function renderMedicationList(filter = '') {
       const term = filter.trim().toLowerCase();
-      const meds = Object.values(medications).filter(item => item.code.toLowerCase().includes(term) || item.title.toLowerCase().includes(term));
+      const meds = Object.values(medications).filter(item => [item.code, item.title, ...(item.meta || [])].some(value => value.toLowerCase().includes(term)));
       medicationListGrid.innerHTML = meds.map(item => `
         <button class="med-card-btn" data-medlist="${item.code}" type="button">
           <span class="med-code">${item.code}</span>
@@ -1378,13 +1386,13 @@
       homeAlgorithmsView.classList.add('hidden');
       homeMedicationsView.classList.add('hidden');
       detailView.classList.remove('hidden');
+      document.getElementById('versionPanel').classList.add('hidden');
       backButton.classList.remove('hidden');
       favoritesSection.classList.add('hidden');
       detailCode.textContent = algorithm.code;
       detailToolbarTitle.textContent = algorithm.title;
       detailTitle.textContent = algorithm.title;
       detailDescription.textContent = algorithm.description;
-      detailTags.innerHTML = algorithm.tags.map(tag => `<span class="chip">${tag}</span>`).join('');
       structuredMedicationBox.classList.add('hidden');
       structuredMedicationContent.innerHTML = '';
       openPdfExternalButton.onclick = () => openPdfExternal(algorithm.pdf);
@@ -1427,13 +1435,13 @@
       homeAlgorithmsView.classList.add('hidden');
       homeMedicationsView.classList.add('hidden');
       detailView.classList.remove('hidden');
+      document.getElementById('versionPanel').classList.add('hidden');
       backButton.classList.remove('hidden');
       favoritesSection.classList.add('hidden');
       detailCode.textContent = med.code;
       detailToolbarTitle.textContent = med.title;
       detailTitle.textContent = med.title;
       detailDescription.textContent = med.description;
-      detailTags.innerHTML = med.meta.map(entry => `<span class="chip">${entry}</span>`).join('');
       detailMedsSection.classList.add('hidden');
       detailRelatedSection.classList.add('hidden');
 
@@ -1501,7 +1509,7 @@
     }
 
 
-    const OFFLINE_CACHE_NAME = 'evm-app-v8';
+    const OFFLINE_CACHE_NAME = 'evm-app-v9';
     const PDFJS_URLS = [
       'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.4.168/pdf.min.mjs',
       'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.4.168/pdf.worker.min.mjs'
@@ -1509,11 +1517,19 @@
     const PDF_URLS = [...new Set([...algorithms.map(a => a.pdf), ...Object.values(medications).map(m => m.pdf)])];
     let swRegistration = null;
     let updateRequested = false;
+    let activationTimer = null;
+
+    function setNotice(id, message) {
+      const field = document.getElementById(id);
+      field.textContent = message;
+      field.classList.toggle('hidden', !message);
+    }
 
     async function checkOfflineStatus() {
       const field = document.getElementById('offlineTestStatus');
       if (!('caches' in window)) {
         field.textContent = 'Offline-Status nicht verfügbar: Browser unterstützt keinen Cache-Speicher.';
+        setNotice('offlineWarning', 'Offline-Nutzung wird von diesem Browser nicht unterstützt.');
         return;
       }
       try {
@@ -1540,8 +1556,11 @@
           + ' PDFs · PDF-Viewer ' + (viewerReady ? 'gespeichert' : 'nicht vollständig gespeichert')
           + ' · App-Dateien ' + (shellReady ? 'gespeichert' : 'noch nicht vollständig')
           + (complete ? ' · Bereit zum Flugmodus-Test.' : ' · Noch kein vollständiger Offline-Nachweis.');
+        setNotice('offlineWarning', !complete && navigator.onLine === false
+          ? 'Offline-Daten sind unvollständig. Bitte online gehen und erneut prüfen.' : '');
       } catch (error) {
         field.textContent = 'Offline-Status konnte nicht geprüft werden.';
+        setNotice('offlineWarning', 'Offline-Status konnte nicht geprüft werden.');
         console.warn('Offlineprüfung fehlgeschlagen:', error);
       }
     }
@@ -1581,7 +1600,7 @@
     }
 
 
-    const DISMISSED_UPDATE_KEY = 'evm-dismissed-update-version';
+    const DISMISSED_UPDATE_KEY = 'evm-dismissed-update-version-prod';
     let displayedUpdateVersion = null;
 
     async function getWaitingUpdateVersion(registration) {
@@ -1611,6 +1630,7 @@
 
     async function showPendingUpdate(registration, force = false) {
       const notice = document.getElementById('updateNotice');
+      if (updateRequested) return false;
       if (!registration || !registration.waiting || !navigator.serviceWorker.controller) {
         notice.classList.add('hidden');
         displayedUpdateVersion = null;
@@ -1618,8 +1638,9 @@
       }
       const candidate = registration.waiting;
       const version = await getWaitingUpdateVersion(registration);
-      if (registration.waiting !== candidate) return false;
-      const dismissed = localStorage.getItem(DISMISSED_UPDATE_KEY);
+      if (registration.waiting !== candidate || updateRequested) return false;
+      let dismissed = null;
+      try { dismissed = localStorage.getItem(DISMISSED_UPDATE_KEY); } catch {}
       if (!force && dismissed === version) {
         notice.classList.add('hidden');
         document.getElementById('updateStatus').textContent = '';
@@ -1645,7 +1666,7 @@
 
     document.getElementById('dismissUpdateBtn').addEventListener('click', () => {
       if (displayedUpdateVersion) {
-        localStorage.setItem(DISMISSED_UPDATE_KEY, displayedUpdateVersion);
+        try { localStorage.setItem(DISMISSED_UPDATE_KEY, displayedUpdateVersion); } catch {}
       }
       document.getElementById('updateNotice').classList.add('hidden');
       document.getElementById('updateStatus').textContent = '';
@@ -1672,11 +1693,26 @@
       updateRequested = true;
       document.getElementById('updateNotice').classList.add('hidden');
       document.getElementById('updateStatus').textContent = 'Aktualisierung wird aktiviert…';
-      swRegistration.waiting.postMessage({ type: 'SKIP_WAITING' });
+      setNotice('activeUpdateStatus', 'Aktualisierung wird aktiviert…');
+      activationTimer = setTimeout(() => {
+        updateRequested = false;
+        setNotice('activeUpdateStatus', '');
+        document.getElementById('updateStatus').textContent = 'Aktualisierung dauert länger als erwartet. Bitte erneut nach Updates suchen.';
+      }, 20000);
+      try {
+        swRegistration.waiting.postMessage({ type: 'SKIP_WAITING' });
+      } catch {
+        clearTimeout(activationTimer);
+        updateRequested = false;
+        setNotice('activeUpdateStatus', '');
+        document.getElementById('updateStatus').textContent = 'Aktualisierung konnte nicht aktiviert werden. Bitte erneut versuchen.';
+      }
     });
 
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker.addEventListener('controllerchange', () => {
+        clearTimeout(activationTimer);
+        setNotice('activeUpdateStatus', '');
         document.getElementById('updateNotice').classList.add('hidden');
         document.getElementById('updateStatus').textContent = '';
         if (updateRequested) window.location.reload();
@@ -1698,6 +1734,9 @@
     } else {
       window.addEventListener('load', preloadAllPdfs);
     }
+
+    window.addEventListener('online', checkOfflineStatus);
+    window.addEventListener('offline', checkOfflineStatus);
 
     function applySearch() {
       const value = searchInput.value || '';
