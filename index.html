@@ -168,6 +168,18 @@
   </style>
 </head>
 <body>
+  <div id="appVersionBar" style="background:#edf1f7;color:#27364c;border-bottom:1px solid #d5dce5;padding:8px 14px;text-align:center;font-size:12px;line-height:1.45;">
+    <strong>EVM-WMK 2027 · Version 2027.1.1 · Stand: 26.12.2026</strong>
+    <div id="offlineTestStatus" role="status" aria-live="polite" style="margin-top:4px;">Offline-Status wird geprüft.</div>
+    <div id="updateStatus" role="status" aria-live="polite" style="margin-top:3px;"></div>
+    <div id="updateNotice" class="hidden" style="margin:6px auto 0;padding:8px;border:1px solid #bd8f1c;border-radius:10px;background:#fff9e6;">Neue Version verfügbar.
+      <button id="installUpdateBtn" type="button" style="min-height:40px;padding:4px 12px;border:1px solid #a37a15;border-radius:8px;background:#fff;color:#27364c;font-weight:700;">Jetzt aktualisieren</button>
+    </div>
+    <div style="display:flex;justify-content:center;flex-wrap:wrap;gap:6px;margin-top:7px;">
+      <button id="checkOfflineBtn" type="button" style="min-height:40px;padding:4px 10px;border:1px solid #b0becf;border-radius:8px;background:#fff;color:#27364c;">Offline prüfen</button>
+      <button id="checkUpdatesBtn" type="button" style="min-height:40px;padding:4px 10px;border:1px solid #b0becf;border-radius:8px;background:#fff;color:#27364c;">Updates suchen</button>
+    </div>
+  </div>
   <div id="disclaimerModal" class="modal-overlay hidden">
     <div class="modal-card">
       <h2 class="modal-title">Wichtiger Hinweis</h2>
@@ -245,6 +257,7 @@
         </div>
         <div class="pdf-frame-wrap">
           <div id="pdfViewer" class="pdf-viewer">
+            <p id="missingPdfNotice" class="hidden" role="status" style="padding:16px;line-height:1.55;max-width:680px;">Die Original-PDF konnte nicht geladen werden.</p>
             <canvas id="pdfCanvas" class="pdf-canvas"></canvas>
           </div>
         </div>
@@ -264,10 +277,18 @@
     <p class="footer">PDF.js Version · Home-Bildschirm-sicher mit echtem Zurück<br><span style="font-size:0.7rem; opacity:0.8;">Haftung ausgeschlossen · Kein offizielles Nachschlagewerk · Nur zur Unterstützung im Einsatz</span></p>
   </div>
 
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.4.168/pdf.min.mjs" type="module"></script>
   <script type="module">
-    import * as pdfjsLib from 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.4.168/pdf.min.mjs';
-    pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.4.168/pdf.worker.min.mjs';
+    let pdfjsLib = null;
+    const pdfjsReady = import('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.4.168/pdf.min.mjs')
+      .then(module => {
+        pdfjsLib = module;
+        pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.4.168/pdf.worker.min.mjs';
+        return true;
+      })
+      .catch(error => {
+        console.warn('PDF.js konnte nicht geladen werden – die Navigation bleibt verfügbar.', error);
+        return false;
+      });
 
     const FAVORITES_KEY = 'evm-favorites-v1';
     const THEME_KEY = 'evm-theme-v1';
@@ -292,9 +313,7 @@
       { code: 'K9', title: 'Anaphylaxie', description: 'Allergische Reaktion.', tags: ['Allergie'], pdf: 'pdfs/algorithmen/K9.pdf', meds: ['M6', 'M22', 'M2'], related: ['K5', 'K6', 'K7'] },
       { code: 'K10', title: 'Status Epilepticus', description: 'Krampfanfall.', tags: ['Neurologie'], pdf: 'pdfs/algorithmen/K10.pdf', meds: ['M16', 'M15'], related: [] },
       { code: 'K11', title: 'Schlaganfall', description: 'Stroke Algorithmus.', tags: ['FAST'], pdf: 'pdfs/algorithmen/K11.pdf', meds: [], related: [] },
-      { code: 'K12', title: 'Geburt / Neugeborenes', description: 'Geburt mit Folgepfaden Neugeborenes und APGAR.', tags: ['Geburt'], pdf: 'pdfs/algorithmen/K12.pdf', meds: [], related: ['K13', 'K14', 'APGAR'] },
-      { code: 'K13', title: 'Einsetzende Geburt', description: 'Geburt.', tags: ['Geburt'], pdf: 'pdfs/algorithmen/K13.pdf', meds: [], related: ['K14', 'APGAR'] },
-      { code: 'K14', title: 'Neugeborenes', description: 'Erstversorgung.', tags: ['APGAR'], pdf: 'pdfs/algorithmen/K14.pdf', meds: [], related: ['APGAR'] },
+      { code: 'K13', title: 'Einsetzende Geburt', description: 'Geburt.', tags: ['Geburt'], pdf: 'pdfs/algorithmen/K13.pdf', meds: [], related: ['APGAR'] },
       { code: 'K15', title: 'Post Reanimation', description: 'Nach ROSC.', tags: ['ROSC'], pdf: 'pdfs/algorithmen/K15.pdf', meds: [], related: ['REA'] },
       { code: 'K16', title: 'Schmerz Übersicht', description: 'Schmerzübersicht mit Unteralgorithmen.', tags: ['Analgesie'], pdf: 'pdfs/algorithmen/K16.pdf', meds: [], related: ['K16a', 'K16b', 'K16c', 'K16d', 'K160'] },
       { code: 'K160', title: 'Schmerz bei Kindern', description: 'Schmerztherapie bei Kindern.', tags: ['Kinder', 'Schmerz', 'Analgesie'], pdf: 'pdfs/algorithmen/K160.pdf', meds: ['M9', 'M16'], related: ['K16'] },
@@ -306,12 +325,12 @@
       { code: 'K18', title: 'Sepsis', description: 'Sepsis.', tags: ['Schock'], pdf: 'pdfs/algorithmen/K18.pdf', meds: [], related: [] },
       { code: 'K19', title: 'CO Vergiftung', description: 'Kohlenmonoxid-Vergiftung.', tags: ['CO'], pdf: 'pdfs/algorithmen/K19.pdf', meds: [], related: [] },
       { code: 'REA', title: 'Reanimation', description: 'ALS.', tags: ['Reanimation'], pdf: 'pdfs/algorithmen/REA.pdf', meds: ['M2', 'M3'], related: ['K15'] },
-      { code: 'APGAR', title: 'APGAR Score', description: 'Neugeborenen Score.', tags: ['Score'], pdf: 'pdfs/algorithmen/APGAR.pdf', meds: [], related: ['K14'] },
+      { code: 'APGAR', title: 'APGAR Score', description: 'Neugeborenen Score.', tags: ['Score'], pdf: 'pdfs/algorithmen/APGAR.pdf', meds: [], related: [] },
       { code: 'DOSIS', title: 'Dosiertabelle', description: 'Dosierungen.', tags: ['Dosierung'], pdf: 'pdfs/algorithmen/DOSIS.pdf', meds: [], related: [] },
       { code: 'AUFZIEH', title: 'Aufziehanleitung', description: 'Aufziehen.', tags: ['Zubereitung'], pdf: 'pdfs/algorithmen/AUFZIEH.pdf', meds: [], related: [] },
       { code: 'CPAP', title: 'CPAP Algorithmus', description: 'Unterstützende Beatmung per CPAP.', tags: ['CPAP'], pdf: 'pdfs/algorithmen/CPAP.pdf', meds: [], related: ['K2'] },
-      { code: 'SAUERSTOFF', title: 'Sauerstoffalgorithmus', description: 'Sauerstoffgabe nach Indikation.', tags: ['O2'], pdf: 'pdfs/algorithmen/SAUERSTOFF.pdf', meds: [], related: ['K2', 'K5', 'K6', 'K7'] },
-      { code: 'SCHOCKRAUM', title: 'Schockraumkriterien', description: 'Kriterien für Schockraum-Zuweisung.', tags: ['Trauma'], pdf: 'pdfs/algorithmen/SCHOCKRAUM.pdf', meds: [], related: ['K0b'] }
+      { code: 'SAUERSTOFF', title: 'Sauerstoffalgorithmus', description: 'Sauerstoffgabe nach Indikation.', tags: ['O2'], pdf: 'pdfs/algorithmen/Sauerstoff.pdf', meds: [], related: ['K2', 'K5', 'K6', 'K7'] },
+      { code: 'SCHOCKRAUM', title: 'Schockraumkriterien', description: 'Kriterien für Schockraum-Zuweisung.', tags: ['Trauma'], pdf: 'pdfs/algorithmen/Schockraum.pdf', meds: [], related: ['K0b'] }
     ];
 
     const medications = {
@@ -685,10 +704,11 @@
   },
   "M13": {
     "code": "M13",
-    "title": "Glycerolnitrat",
-    "description": "ACS und Dyspnoe.",
+    "title": "Nitro Spray",
+    "description": "Wirkstoff: Glyceroltrinitrat. ACS und Dyspnoe.",
     "meta": [
-      "Nitrat"
+      "Nitrat",
+      "Glyceroltrinitrat"
     ],
     "pdf": "pdfs/medikamente/M13.pdf",
     "structured": true,
@@ -1191,13 +1211,32 @@
 
     async function loadPdfInApp(url) {
       currentOpenPdf = url;
+      pdfDoc = null;
+      document.getElementById('missingPdfNotice').classList.add('hidden');
+      pdfCanvas.classList.add('hidden');
       pdfPageInfo.textContent = 'Lade PDF…';
+      pdfPrevButton.disabled = true;
+      pdfNextButton.disabled = true;
       try {
-        pdfDoc = await pdfjsLib.getDocument(url).promise;
+        const ready = await pdfjsReady;
+        if (currentOpenPdf !== url) return;
+        if (!ready) throw new Error('PDF.js nicht verfügbar');
+        const document = await pdfjsLib.getDocument(url).promise;
+        if (currentOpenPdf !== url) return;
+        pdfDoc = document;
         currentPage = 1;
+        pdfCanvas.classList.remove('hidden');
         await renderCurrentPage();
       } catch (error) {
-        pdfPageInfo.textContent = 'PDF konnte nicht geladen werden';
+        if (currentOpenPdf !== url) return;
+        pdfPageInfo.textContent = 'Original-PDF nicht verfügbar';
+        const notice = document.getElementById('missingPdfNotice');
+        notice.textContent = pdfjsLib
+          ? 'Die Original-PDF ist nicht erreichbar: ' + url + '. Bitte Dateipfad, Internetverbindung und die freigegebenen PDF-Dateien prüfen.'
+          : 'Der PDF-Viewer konnte nicht geladen werden. Die Algorithmen- und Medikamentennavigation bleibt verfügbar. Für die PDF-Anzeige ist aktuell eine Internetverbindung bzw. der bereits heruntergeladene PDF-Viewer erforderlich.';
+        notice.classList.remove('hidden');
+        pdfPrevButton.disabled = true;
+        pdfNextButton.disabled = true;
         console.error(error);
       }
     }
@@ -1441,6 +1480,10 @@
       structuredMedicationBox.classList.add('hidden');
       structuredMedicationContent.innerHTML = '';
       pdfDoc = null;
+      currentOpenPdf = '';
+      document.getElementById('missingPdfNotice').classList.add('hidden');
+      document.getElementById('missingPdfNotice').textContent = 'Die Original-PDF konnte nicht geladen werden.';
+      pdfCanvas.classList.remove('hidden');
       const context = pdfCanvas.getContext('2d');
       context.clearRect(0, 0, pdfCanvas.width || 1, pdfCanvas.height || 1);
       pdfCanvas.width = 1;
@@ -1456,13 +1499,147 @@
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
-    async function preloadAllPdfs() {
-      if (!('caches' in window)) return;
-      const urls = [...algorithms.map(a => a.pdf), ...Object.values(medications).map(m => m.pdf)];
+
+    const OFFLINE_CACHE_NAME = 'evm-app-v7';
+    const PDFJS_URLS = [
+      'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.4.168/pdf.min.mjs',
+      'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.4.168/pdf.worker.min.mjs'
+    ];
+    const PDF_URLS = [...new Set([...algorithms.map(a => a.pdf), ...Object.values(medications).map(m => m.pdf)])];
+    let swRegistration = null;
+    let updateRequested = false;
+
+    async function checkOfflineStatus() {
+      const field = document.getElementById('offlineTestStatus');
+      if (!('caches' in window)) {
+        field.textContent = 'Offline-Status nicht verfügbar: Browser unterstützt keinen Cache-Speicher.';
+        return;
+      }
       try {
-        const cache = await caches.open('evm-app-v2');
-        await Promise.all(urls.map(url => cache.add(url).catch(() => null)));
-      } catch {}
+        const cache = await caches.open(OFFLINE_CACHE_NAME);
+        const fileChecks = await Promise.all(PDF_URLS.map(async url => {
+          const value = await cache.match(url);
+          return Boolean(value && value.ok);
+        }));
+        const pdfCount = fileChecks.filter(Boolean).length;
+        const viewerChecks = await Promise.all(PDFJS_URLS.map(async url => {
+          const value = await cache.match(url);
+          return Boolean(value && value.ok);
+        }));
+        const shellFiles = ['./index.html', './manifest.json'];
+        const shellChecks = await Promise.all(shellFiles.map(async url => {
+          const value = await cache.match(url);
+          return Boolean(value && value.ok);
+        }));
+        const viewerReady = viewerChecks.every(Boolean);
+        const shellReady = shellChecks.every(Boolean);
+        const controlled = Boolean(navigator.serviceWorker && navigator.serviceWorker.controller);
+        const complete = pdfCount === PDF_URLS.length && viewerReady && shellReady && controlled;
+        field.textContent = 'Offline: ' + pdfCount + '/' + PDF_URLS.length
+          + ' PDFs · PDF-Viewer ' + (viewerReady ? 'gespeichert' : 'nicht vollständig gespeichert')
+          + ' · App-Dateien ' + (shellReady ? 'gespeichert' : 'noch nicht vollständig')
+          + (complete ? ' · Bereit zum Flugmodus-Test.' : ' · Noch kein vollständiger Offline-Nachweis.');
+      } catch (error) {
+        field.textContent = 'Offline-Status konnte nicht geprüft werden.';
+        console.warn('Offlineprüfung fehlgeschlagen:', error);
+      }
+    }
+
+    async function preloadAllPdfs() {
+      const status = document.getElementById('offlineTestStatus');
+      if (!('caches' in window)) {
+        await checkOfflineStatus();
+        return;
+      }
+      try {
+        const cache = await caches.open(OFFLINE_CACHE_NAME);
+        let cursor = 0;
+        let saved = 0;
+        status.textContent = 'PDFs werden offline gespeichert: 0/' + PDF_URLS.length;
+        async function worker() {
+          while (cursor < PDF_URLS.length) {
+            const url = PDF_URLS[cursor++];
+            try {
+              let response = await cache.match(url);
+              if (!response || !response.ok) {
+                await cache.add(url);
+                response = await cache.match(url);
+              }
+              if (response && response.ok) saved++;
+            } catch (error) {
+              console.warn('PDF nicht offline gespeichert:', url, error);
+            }
+            status.textContent = 'PDFs werden offline gespeichert: ' + saved + '/' + PDF_URLS.length;
+          }
+        }
+        await Promise.all([worker(), worker(), worker()]);
+      } catch (error) {
+        console.warn('PDF-Vorladen fehlgeschlagen:', error);
+      }
+      await checkOfflineStatus();
+    }
+
+    function showPendingUpdate(registration) {
+      if (!registration || !registration.waiting || !navigator.serviceWorker.controller) return;
+      document.getElementById('updateNotice').classList.remove('hidden');
+      document.getElementById('updateStatus').textContent = 'Neue Version bereit. Aktualisierung nur nach Bestätigung.';
+    }
+
+    function watchForUpdates(registration) {
+      swRegistration = registration;
+      showPendingUpdate(registration);
+      registration.addEventListener('updatefound', () => {
+        const installing = registration.installing;
+        if (!installing) return;
+        installing.addEventListener('statechange', () => {
+          if (installing.state === 'installed') showPendingUpdate(registration);
+        });
+      });
+    }
+
+    document.getElementById('checkOfflineBtn').addEventListener('click', checkOfflineStatus);
+    document.getElementById('checkUpdatesBtn').addEventListener('click', async () => {
+      const field = document.getElementById('updateStatus');
+      if (!swRegistration) {
+        field.textContent = 'Updateprüfung noch nicht bereit. Bitte die App online neu laden.';
+        return;
+      }
+      field.textContent = 'Suche nach neuer Version…';
+      try {
+        await swRegistration.update();
+        showPendingUpdate(swRegistration);
+        if (!swRegistration.waiting) field.textContent = 'Keine installierbare Aktualisierung gefunden.';
+      } catch (error) {
+        field.textContent = 'Updateprüfung fehlgeschlagen. Internetverbindung prüfen.';
+      }
+    });
+    document.getElementById('installUpdateBtn').addEventListener('click', () => {
+      if (!swRegistration || !swRegistration.waiting) return;
+      updateRequested = true;
+      document.getElementById('updateStatus').textContent = 'Aktualisierung wird aktiviert…';
+      swRegistration.waiting.postMessage({ type: 'SKIP_WAITING' });
+    });
+
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.addEventListener('controllerchange', () => {
+        if (updateRequested) window.location.reload();
+        else checkOfflineStatus();
+      });
+      window.addEventListener('load', async () => {
+        try {
+          const registration = await navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' });
+          watchForUpdates(registration);
+          document.addEventListener('visibilitychange', () => {
+            if (!document.hidden) registration.update().catch(() => {});
+          });
+        } catch (error) {
+          document.getElementById('updateStatus').textContent = 'Offline-Installation konnte nicht eingerichtet werden.';
+          console.warn('Service Worker:', error);
+        }
+        preloadAllPdfs();
+      });
+    } else {
+      window.addEventListener('load', preloadAllPdfs);
     }
 
     function applySearch() {
@@ -1499,14 +1676,6 @@
       if (pdfDoc) await renderCurrentPage();
     });
 
-    if ('serviceWorker' in navigator) {
-      window.addEventListener('load', () => {
-        navigator.serviceWorker.register('./sw.js').catch(() => {});
-        preloadAllPdfs();
-      });
-    } else {
-      preloadAllPdfs();
-    }
 
     function showDisclaimerIfNeeded() {
       const accepted = localStorage.getItem(DISCLAIMER_KEY) === 'yes';
