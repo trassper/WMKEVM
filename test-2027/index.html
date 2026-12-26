@@ -165,11 +165,21 @@
       .detail-toolbar { flex-direction: column; align-items: stretch; }
       .pdf-viewer { min-height: 48vh; }
     }
+  
+    /* K3 prototype: exact native PDF content rasterized into an image, no redraw. */
+    .k3-panel{background:var(--card);border:1px solid var(--border);border-radius:18px;padding:12px;margin-bottom:16px}
+    .k3-panel h3{margin:0 0 4px;font-size:1rem}
+    .k3-panel p{font-size:.83rem;color:var(--muted);line-height:1.45}
+    .k3-controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
+    .k3-viewport{height:min(75vh,850px);min-height:300px;overflow:auto;background:white;border-radius:12px;border:1px solid var(--border);-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+    .k3-stage{width:100%;background:#fff}
+    .k3-stage img{width:100%;height:auto;display:block;background:white}
+    .k3-stage img + img{border-top:6px solid #e6e9ef}
   </style>
 </head>
 <body>
   <div role="alert" style="position:sticky;top:0;z-index:90;background:#fff0c2;color:#553b00;border-bottom:2px solid #d59b00;padding:10px 14px;text-align:center;font-size:13px;font-weight:800;line-height:1.35;">TESTVERSION EVM-WMK 2027 – NICHT FÜR DIE PATIENTENVERSORGUNG. Medizinische Prüfung/Freigabe steht aus.
-    <div style="font-size:11px;font-weight:600;margin-top:4px;">Version 2027.1.2-test · Stand: 26.12.2026</div>
+    <div style="font-size:11px;font-weight:600;margin-top:4px;">Version 2027.1.3-test · Stand: 26.12.2026</div>
     <div id="offlineTestStatus" role="status" aria-live="polite" style="font-size:11px;font-weight:500;margin-top:4px;">Offline-Status wird geprüft.</div>
     <div id="updateStatus" role="status" aria-live="polite" style="font-size:11px;font-weight:500;margin-top:4px;"></div>
     <div id="updateNotice" class="hidden" style="padding:8px;margin:6px auto 0;border:1px solid #a47700;border-radius:10px;background:#fff9e6;font-size:12px;">Neue Testversion verfügbar.
@@ -241,7 +251,24 @@
         </div>
       </article>
 
-      <article class="pdf-card">
+
+      <section id="k3Panel" class="k3-panel hidden" aria-label="K3 originalgetreue Bildansicht">
+        <h3>K3 – Originaldarstellung (Test)</h3>
+        <p>Originale Kästen, Pfeile und Texte ohne Nachzeichnung. Die Bildansicht wird direkt aus dem freigegebenen PDF erzeugt.</p>
+        <div class="k3-controls">
+          <button type="button" class="nav-btn" id="k3Minus">−</button>
+          <span id="k3ZoomValue" class="pdf-status">100 %</span>
+          <button type="button" class="nav-btn" id="k3Plus">+</button>
+          <button type="button" class="nav-btn" id="k3Reset">Einpassen</button>
+          <a id="k3Original" href="../pdfs/algorithmen/K3.pdf" target="_blank" rel="noopener noreferrer">Original-PDF</a>
+        </div>
+        <p id="k3Status" role="status" aria-live="polite">Originalgrafik wird vorbereitet.</p>
+        <div id="k3Viewport" class="k3-viewport">
+          <div id="k3Stage" class="k3-stage"></div>
+        </div>
+        <p>Mit zwei Fingern zoomen oder +/− benutzen. Die Medikamentenkarten sind darunter weiterhin verlinkt.</p>
+      </section>
+      <article id="standardPdfCard" class="pdf-card">
         <div class="detail-toolbar">
           <div class="detail-toolbar-left">
             <button id="inlineBackButton" class="nav-btn" type="button">← Zurück</button>
@@ -299,6 +326,10 @@
     let pdfDoc = null;
     let currentPage = 1;
     let fitMode = 'width';
+    let k3Run = 0;
+    let k3Scale = 1;
+    let k3BlobUrls = [];
+    let k3Pinch = null;
 
     const algorithms = [
       { code: 'K0a', title: 'Basisalgorithmus nicht traumatisch', description: 'Grundstruktur für nicht-traumatologische Notfallbilder.', tags: ['Basis', 'ABCDE', 'Monitoring'], pdf: '../pdfs/algorithmen/k0a.pdf', meds: [], related: [] },
@@ -1188,7 +1219,13 @@
     const detailRelatedSection = document.getElementById('detailRelatedSection');
     const openPdfExternalButton = document.getElementById('openPdfExternalButton');
     const pdfCanvas = document.getElementById('pdfCanvas');
+
     const pdfViewer = document.getElementById('pdfViewer');
+    const k3Panel = document.getElementById('k3Panel');
+    const standardPdfCard = document.getElementById('standardPdfCard');
+    const k3Viewport = document.getElementById('k3Viewport');
+    const k3Stage = document.getElementById('k3Stage');
+    const k3Status = document.getElementById('k3Status');
     const pdfPrevButton = document.getElementById('pdfPrevButton');
     const pdfNextButton = document.getElementById('pdfNextButton');
     const pdfPageInfo = document.getElementById('pdfPageInfo');
@@ -1208,6 +1245,130 @@
       document.documentElement.style.setProperty('--border', dark ? '#374151' : '#e5e7eb');
       themeToggle.textContent = dark ? 'Light Mode' : 'Dark Mode';
       localStorage.setItem(THEME_KEY, theme);
+    }
+
+
+    // K3 ONLY – no manually recreated clinical flowchart or medical text.
+    const K3_IMAGE_KEY = 'k3-original-image-v1';
+    function k3CacheUrl(name) { return new URL('./' + K3_IMAGE_KEY + '-' + name, location.href).href; }
+    function clearK3() {
+      k3Run++;
+      k3Panel.classList.add('hidden');
+      standardPdfCard.classList.remove('hidden');
+      k3Stage.replaceChildren();
+      k3BlobUrls.forEach(url => URL.revokeObjectURL(url));
+      k3BlobUrls = [];
+      k3Scale = 1;
+      k3Pinch = null;
+      k3Stage.style.width = '100%';
+      document.getElementById('k3ZoomValue').textContent = '100 %';
+    }
+    function zoomK3(value, x, y) {
+      const next = Math.max(1, Math.min(4, value));
+      if (next === k3Scale) return;
+      const rect = k3Viewport.getBoundingClientRect();
+      const dx = (x === undefined ? rect.width / 2 : x - rect.left);
+      const dy = (y === undefined ? rect.height / 2 : y - rect.top);
+      const ratio = next / k3Scale;
+      const left = (k3Viewport.scrollLeft + dx) * ratio - dx;
+      const top = (k3Viewport.scrollTop + dy) * ratio - dy;
+      k3Scale = next;
+      k3Stage.style.width = (next * 100) + '%';
+      k3Viewport.scrollLeft = Math.max(0, left);
+      k3Viewport.scrollTop = Math.max(0, top);
+      document.getElementById('k3ZoomValue').textContent = Math.round(next * 100) + ' %';
+    }
+    const touchDist = t => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
+    k3Viewport.addEventListener('touchstart', event => {
+      k3Pinch = event.touches.length === 2 ? { dist: touchDist(event.touches), scale: k3Scale } : null;
+    }, { passive: true });
+    k3Viewport.addEventListener('touchmove', event => {
+      if (!k3Pinch || event.touches.length !== 2) return;
+      event.preventDefault();
+      const x = (event.touches[0].clientX + event.touches[1].clientX) / 2;
+      const y = (event.touches[0].clientY + event.touches[1].clientY) / 2;
+      zoomK3(k3Pinch.scale * touchDist(event.touches) / Math.max(1,k3Pinch.dist), x, y);
+    }, { passive: false });
+    k3Viewport.addEventListener('touchend', e => { if (e.touches.length < 2) k3Pinch = null; });
+    k3Viewport.addEventListener('touchcancel', () => { k3Pinch = null; });
+    document.getElementById('k3Plus').addEventListener('click', () => zoomK3(k3Scale * 1.4));
+    document.getElementById('k3Minus').addEventListener('click', () => zoomK3(k3Scale / 1.4));
+    document.getElementById('k3Reset').addEventListener('click', () => {
+      zoomK3(1); k3Viewport.scrollTo(0,0);
+    });
+
+    async function showK3Image(pdfUrl) {
+      clearK3();
+      const run = ++k3Run;
+      currentOpenPdf = pdfUrl;
+      pdfDoc = null;
+      standardPdfCard.classList.add('hidden');
+      k3Panel.classList.remove('hidden');
+      document.getElementById('k3Original').href = pdfUrl;
+      k3Status.textContent = 'Originalgrafik wird geladen …';
+      try {
+        const cache = ('caches' in window) ? await caches.open(OFFLINE_CACHE_NAME) : null;
+        let blobs = null;
+        if (cache) {
+          const infoResponse = await cache.match(k3CacheUrl('info.json'));
+          if (infoResponse && infoResponse.ok) {
+            const info = await infoResponse.json();
+            if (Number.isInteger(info.pages) && info.pages > 0 && info.pages <= 30) {
+              const results = await Promise.all(Array.from({length:info.pages}, (_,i) => cache.match(k3CacheUrl('page-'+(i+1)+'.png'))));
+              if (results.every(r=>r&&r.ok)) blobs = await Promise.all(results.map(r=>r.blob()));
+            }
+          }
+        }
+        const fromCache = Boolean(blobs);
+        if (!blobs) {
+          if (!(await pdfjsReady)) throw new Error('PDF.js nicht verfügbar');
+          const documentPdf = await pdfjsLib.getDocument(pdfUrl).promise;
+          blobs = [];
+          try {
+            for (let i=1;i<=documentPdf.numPages;i++) {
+              if (run !== k3Run) return;
+              k3Status.textContent = 'Erzeuge Originalansicht: Seite '+i+'/'+documentPdf.numPages;
+              const page = await documentPdf.getPage(i);
+              const nativePage = page.getViewport({scale:1});
+              const factor = Math.min(3,4096/Math.max(nativePage.width,nativePage.height));
+              const vp = page.getViewport({scale:factor});
+              const c = document.createElement('canvas');
+              c.width = Math.ceil(vp.width); c.height = Math.ceil(vp.height);
+              const ctx = c.getContext('2d',{alpha:false});
+              if (!ctx) throw new Error('Canvas nicht unterstützt');
+              await page.render({canvasContext:ctx,viewport:vp,background:'#ffffff'}).promise;
+              const blob = await new Promise((ok,fail)=>c.toBlob(b=>b?ok(b):fail(new Error('PNG-Export fehlgeschlagen')),'image/png'));
+              c.width=0; c.height=0;
+              blobs.push(blob);
+            }
+          } finally {
+            await documentPdf.destroy().catch(()=>{});
+          }
+          if (run !== k3Run) return;
+          if (cache) {
+            try {
+              for (let i=0;i<blobs.length;i++)
+                await cache.put(k3CacheUrl('page-'+(i+1)+'.png'), new Response(blobs[i],{headers:{'Content-Type':'image/png'}}));
+              await cache.put(k3CacheUrl('info.json'),new Response(JSON.stringify({pages:blobs.length}),{headers:{'Content-Type':'application/json'}}));
+            } catch (e) { console.warn('K3 Cache konnte nicht geschrieben werden', e); }
+          }
+        }
+        if (run !== k3Run) return;
+        const fragment = document.createDocumentFragment();
+        blobs.forEach((blob,i)=>{
+          const url = URL.createObjectURL(blob); k3BlobUrls.push(url);
+          const image = document.createElement('img');
+          image.src=url; image.alt='Original K3, Seite '+(i+1);
+          fragment.appendChild(image);
+        });
+        k3Stage.replaceChildren(fragment);
+        k3Status.textContent = 'Originalgetreue Bildansicht · '+blobs.length+' Seite(n)'
+           +(fromCache ? ' · aus dem Bildcache.' : ' · aus der Original-PDF erzeugt.');
+      } catch(e) {
+        if (run !== k3Run) return;
+        k3Status.textContent = 'Bildansicht nicht verfügbar. Original-PDF oben öffnen.';
+        console.error('K3 Bildansicht',e);
+      }
     }
 
     async function loadPdfInApp(url) {
@@ -1375,6 +1536,7 @@
     async function openAlgorithm(code) {
       const algorithm = algorithms.find(item => item.code === code);
       if (!algorithm) return;
+      clearK3();
       homeAlgorithmsView.classList.add('hidden');
       homeMedicationsView.classList.add('hidden');
       detailView.classList.remove('hidden');
@@ -1418,12 +1580,14 @@
         });
       }
 
-      await loadPdfInApp(algorithm.pdf);
+      if (code === 'K3') await showK3Image(algorithm.pdf);
+      else await loadPdfInApp(algorithm.pdf);
     }
 
     async function openMedication(code) {
       const med = medications[code];
       if (!med) return;
+      clearK3();
       homeAlgorithmsView.classList.add('hidden');
       homeMedicationsView.classList.add('hidden');
       detailView.classList.remove('hidden');
@@ -1476,6 +1640,7 @@
     }
 
     function resetDetailSections() {
+      clearK3();
       detailMedsSection.classList.remove('hidden');
       detailRelatedSection.classList.remove('hidden');
       structuredMedicationBox.classList.add('hidden');
@@ -1501,7 +1666,7 @@
     }
 
 
-    const OFFLINE_CACHE_NAME = 'evm-test-2027-v3';
+    const OFFLINE_CACHE_NAME = 'evm-test-2027-v4';
     const PDFJS_URLS = [
       'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.4.168/pdf.min.mjs',
       'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.4.168/pdf.worker.min.mjs'
