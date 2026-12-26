@@ -169,7 +169,16 @@
 </head>
 <body>
   <div role="alert" style="position:sticky;top:0;z-index:90;background:#fff0c2;color:#553b00;border-bottom:2px solid #d59b00;padding:10px 14px;text-align:center;font-size:13px;font-weight:800;line-height:1.35;">TESTVERSION EVM-WMK 2027 – NICHT FÜR DIE PATIENTENVERSORGUNG. Medizinische Prüfung/Freigabe steht aus.
-    <div id="offlineTestStatus" role="status" style="font-size:11px;font-weight:500;margin-top:3px;">Offline-PDFs werden nach dem Laden geprüft.</div>
+    <div style="font-size:11px;font-weight:600;margin-top:4px;">Version 2027.1.1-test · Stand: 26.12.2026</div>
+    <div id="offlineTestStatus" role="status" aria-live="polite" style="font-size:11px;font-weight:500;margin-top:4px;">Offline-Status wird geprüft.</div>
+    <div id="updateStatus" role="status" aria-live="polite" style="font-size:11px;font-weight:500;margin-top:4px;"></div>
+    <div id="updateNotice" class="hidden" style="padding:8px;margin:6px auto 0;border:1px solid #a47700;border-radius:10px;background:#fff9e6;font-size:12px;">Neue Testversion verfügbar.
+      <button id="installUpdateBtn" type="button" style="min-height:40px;padding:4px 12px;border:1px solid #8a6400;border-radius:8px;background:#fff;color:#553b00;font-weight:700;">Jetzt aktualisieren</button>
+    </div>
+    <div style="display:flex;justify-content:center;flex-wrap:wrap;gap:6px;margin-top:7px;">
+      <button id="checkOfflineBtn" type="button" style="min-height:40px;padding:4px 10px;border:1px solid #a47700;border-radius:8px;background:#fff;color:#553b00;font-weight:600;">Offline prüfen</button>
+      <button id="checkUpdatesBtn" type="button" style="min-height:40px;padding:4px 10px;border:1px solid #a47700;border-radius:8px;background:#fff;color:#553b00;font-weight:600;">Updates suchen</button>
+    </div>
   </div>
   <div id="disclaimerModal" class="modal-overlay hidden">
     <div class="modal-card">
@@ -1490,21 +1499,66 @@
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
+
+    const OFFLINE_CACHE_NAME = 'evm-test-2027-v2';
+    const PDFJS_URLS = [
+      'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.4.168/pdf.min.mjs',
+      'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.4.168/pdf.worker.min.mjs'
+    ];
+    const PDF_URLS = [...new Set([...algorithms.map(a => a.pdf), ...Object.values(medications).map(m => m.pdf)])];
+    let swRegistration = null;
+    let updateRequested = false;
+
+    async function checkOfflineStatus() {
+      const field = document.getElementById('offlineTestStatus');
+      if (!('caches' in window)) {
+        field.textContent = 'Offline-Status nicht verfügbar: Browser unterstützt keinen Cache-Speicher.';
+        return;
+      }
+      try {
+        const cache = await caches.open(OFFLINE_CACHE_NAME);
+        const fileChecks = await Promise.all(PDF_URLS.map(async url => {
+          const value = await cache.match(url);
+          return Boolean(value && value.ok);
+        }));
+        const pdfCount = fileChecks.filter(Boolean).length;
+        const viewerChecks = await Promise.all(PDFJS_URLS.map(async url => {
+          const value = await cache.match(url);
+          return Boolean(value && value.ok);
+        }));
+        const shellFiles = ['./index.html', './manifest.json'];
+        const shellChecks = await Promise.all(shellFiles.map(async url => {
+          const value = await cache.match(url);
+          return Boolean(value && value.ok);
+        }));
+        const viewerReady = viewerChecks.every(Boolean);
+        const shellReady = shellChecks.every(Boolean);
+        const controlled = Boolean(navigator.serviceWorker && navigator.serviceWorker.controller);
+        const complete = pdfCount === PDF_URLS.length && viewerReady && shellReady && controlled;
+        field.textContent = 'Offline: ' + pdfCount + '/' + PDF_URLS.length
+          + ' PDFs · PDF-Viewer ' + (viewerReady ? 'gespeichert' : 'nicht vollständig gespeichert')
+          + ' · App-Dateien ' + (shellReady ? 'gespeichert' : 'noch nicht vollständig')
+          + (complete ? ' · Bereit zum Flugmodus-Test.' : ' · Noch kein vollständiger Offline-Nachweis.');
+      } catch (error) {
+        field.textContent = 'Offline-Status konnte nicht geprüft werden.';
+        console.warn('Offlineprüfung fehlgeschlagen:', error);
+      }
+    }
+
     async function preloadAllPdfs() {
       const status = document.getElementById('offlineTestStatus');
       if (!('caches' in window)) {
-        status.textContent = 'Offline-Speicherung ist hier nicht verfügbar.';
+        await checkOfflineStatus();
         return;
       }
-      const urls = [...algorithms.map(a => a.pdf), ...Object.values(medications).map(m => m.pdf)];
-      status.textContent = 'Original-PDFs werden für den Offline-Test gespeichert: 0/' + urls.length;
       try {
-        const cache = await caches.open('evm-test-2027-v1');
-        let next = 0;
+        const cache = await caches.open(OFFLINE_CACHE_NAME);
+        let cursor = 0;
         let saved = 0;
-        async function cacheWorker() {
-          while (next < urls.length) {
-            const url = urls[next++];
+        status.textContent = 'PDFs werden offline gespeichert: 0/' + PDF_URLS.length;
+        async function worker() {
+          while (cursor < PDF_URLS.length) {
+            const url = PDF_URLS[cursor++];
             try {
               let response = await cache.match(url);
               if (!response || !response.ok) {
@@ -1513,19 +1567,79 @@
               }
               if (response && response.ok) saved++;
             } catch (error) {
-              console.warn('Offline-PDF konnte nicht gespeichert werden:', url, error);
+              console.warn('PDF nicht offline gespeichert:', url, error);
             }
-            status.textContent = 'Original-PDFs im Cache: ' + saved + '/' + urls.length;
+            status.textContent = 'PDFs werden offline gespeichert: ' + saved + '/' + PDF_URLS.length;
           }
         }
-        await Promise.all([cacheWorker(), cacheWorker(), cacheWorker()]);
-        status.textContent = saved === urls.length
-          ? 'Alle ' + saved + ' Original-PDFs im Test-Cache. Offline-Anzeige bitte im Flugmodus kontrollieren.'
-          : 'Original-PDFs im Cache: ' + saved + '/' + urls.length + '. Für den Offline-Test erneut online laden.';
+        await Promise.all([worker(), worker(), worker()]);
       } catch (error) {
-        status.textContent = 'Offline-Speicherung fehlgeschlagen. Internetverbindung und Speicherplatz prüfen.';
-        console.warn(error);
+        console.warn('PDF-Vorladen fehlgeschlagen:', error);
       }
+      await checkOfflineStatus();
+    }
+
+    function showPendingUpdate(registration) {
+      if (!registration || !registration.waiting || !navigator.serviceWorker.controller) return;
+      document.getElementById('updateNotice').classList.remove('hidden');
+      document.getElementById('updateStatus').textContent = 'Neue Version bereit. Aktualisierung nur nach Bestätigung.';
+    }
+
+    function watchForUpdates(registration) {
+      swRegistration = registration;
+      showPendingUpdate(registration);
+      registration.addEventListener('updatefound', () => {
+        const installing = registration.installing;
+        if (!installing) return;
+        installing.addEventListener('statechange', () => {
+          if (installing.state === 'installed') showPendingUpdate(registration);
+        });
+      });
+    }
+
+    document.getElementById('checkOfflineBtn').addEventListener('click', checkOfflineStatus);
+    document.getElementById('checkUpdatesBtn').addEventListener('click', async () => {
+      const field = document.getElementById('updateStatus');
+      if (!swRegistration) {
+        field.textContent = 'Updateprüfung noch nicht bereit. Bitte die App online neu laden.';
+        return;
+      }
+      field.textContent = 'Suche nach neuer Version…';
+      try {
+        await swRegistration.update();
+        showPendingUpdate(swRegistration);
+        if (!swRegistration.waiting) field.textContent = 'Keine installierbare Aktualisierung gefunden.';
+      } catch (error) {
+        field.textContent = 'Updateprüfung fehlgeschlagen. Internetverbindung prüfen.';
+      }
+    });
+    document.getElementById('installUpdateBtn').addEventListener('click', () => {
+      if (!swRegistration || !swRegistration.waiting) return;
+      updateRequested = true;
+      document.getElementById('updateStatus').textContent = 'Aktualisierung wird aktiviert…';
+      swRegistration.waiting.postMessage({ type: 'SKIP_WAITING' });
+    });
+
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.addEventListener('controllerchange', () => {
+        if (updateRequested) window.location.reload();
+        else checkOfflineStatus();
+      });
+      window.addEventListener('load', async () => {
+        try {
+          const registration = await navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' });
+          watchForUpdates(registration);
+          document.addEventListener('visibilitychange', () => {
+            if (!document.hidden) registration.update().catch(() => {});
+          });
+        } catch (error) {
+          document.getElementById('updateStatus').textContent = 'Offline-Installation konnte nicht eingerichtet werden.';
+          console.warn('Service Worker:', error);
+        }
+        preloadAllPdfs();
+      });
+    } else {
+      window.addEventListener('load', preloadAllPdfs);
     }
 
     function applySearch() {
@@ -1562,14 +1676,6 @@
       if (pdfDoc) await renderCurrentPage();
     });
 
-    if ('serviceWorker' in navigator) {
-      window.addEventListener('load', () => {
-        navigator.serviceWorker.register('./sw.js').catch(() => {});
-        preloadAllPdfs();
-      });
-    } else {
-      preloadAllPdfs();
-    }
 
     function showDisclaimerIfNeeded() {
       const accepted = localStorage.getItem(DISCLAIMER_KEY) === 'yes';
