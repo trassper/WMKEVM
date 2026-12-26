@@ -169,11 +169,12 @@
 </head>
 <body>
   <div role="alert" style="position:sticky;top:0;z-index:90;background:#fff0c2;color:#553b00;border-bottom:2px solid #d59b00;padding:10px 14px;text-align:center;font-size:13px;font-weight:800;line-height:1.35;">TESTVERSION EVM-WMK 2027 – NICHT FÜR DIE PATIENTENVERSORGUNG. Medizinische Prüfung/Freigabe steht aus.
-    <div style="font-size:11px;font-weight:600;margin-top:4px;">Version 2027.1.1-test · Stand: 26.12.2026</div>
+    <div style="font-size:11px;font-weight:600;margin-top:4px;">Version 2027.1.2-test · Stand: 26.12.2026</div>
     <div id="offlineTestStatus" role="status" aria-live="polite" style="font-size:11px;font-weight:500;margin-top:4px;">Offline-Status wird geprüft.</div>
     <div id="updateStatus" role="status" aria-live="polite" style="font-size:11px;font-weight:500;margin-top:4px;"></div>
     <div id="updateNotice" class="hidden" style="padding:8px;margin:6px auto 0;border:1px solid #a47700;border-radius:10px;background:#fff9e6;font-size:12px;">Neue Testversion verfügbar.
       <button id="installUpdateBtn" type="button" style="min-height:40px;padding:4px 12px;border:1px solid #8a6400;border-radius:8px;background:#fff;color:#553b00;font-weight:700;">Jetzt aktualisieren</button>
+      <button id="dismissUpdateBtn" type="button" style="min-height:40px;padding:4px 12px;border:1px solid #9faab7;border-radius:8px;background:#fff;color:#27364c;font-weight:600;margin-left:6px;">Später</button>
     </div>
     <div style="display:flex;justify-content:center;flex-wrap:wrap;gap:6px;margin-top:7px;">
       <button id="checkOfflineBtn" type="button" style="min-height:40px;padding:4px 10px;border:1px solid #a47700;border-radius:8px;background:#fff;color:#553b00;font-weight:600;">Offline prüfen</button>
@@ -1500,7 +1501,7 @@
     }
 
 
-    const OFFLINE_CACHE_NAME = 'evm-test-2027-v2';
+    const OFFLINE_CACHE_NAME = 'evm-test-2027-v3';
     const PDFJS_URLS = [
       'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.4.168/pdf.min.mjs',
       'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.4.168/pdf.worker.min.mjs'
@@ -1579,10 +1580,55 @@
       await checkOfflineStatus();
     }
 
-    function showPendingUpdate(registration) {
-      if (!registration || !registration.waiting || !navigator.serviceWorker.controller) return;
-      document.getElementById('updateNotice').classList.remove('hidden');
-      document.getElementById('updateStatus').textContent = 'Neue Version bereit. Aktualisierung nur nach Bestätigung.';
+
+    const DISMISSED_UPDATE_KEY = 'evm-dismissed-update-version';
+    let displayedUpdateVersion = null;
+
+    async function getWaitingUpdateVersion(registration) {
+      const waiting = registration && registration.waiting;
+      if (!waiting) return null;
+      if (typeof MessageChannel !== 'function') return waiting.scriptURL || 'unknown';
+      return new Promise(resolve => {
+        const channel = new MessageChannel();
+        const timeout = setTimeout(() => {
+          channel.port1.close();
+          resolve(waiting.scriptURL || 'unknown');
+        }, 1200);
+        channel.port1.onmessage = event => {
+          clearTimeout(timeout);
+          channel.port1.close();
+          resolve(event.data && event.data.cacheName || waiting.scriptURL || 'unknown');
+        };
+        try {
+          waiting.postMessage({ type: 'GET_VERSION' }, [channel.port2]);
+        } catch (error) {
+          clearTimeout(timeout);
+          channel.port1.close();
+          resolve(waiting.scriptURL || 'unknown');
+        }
+      });
+    }
+
+    async function showPendingUpdate(registration, force = false) {
+      const notice = document.getElementById('updateNotice');
+      if (!registration || !registration.waiting || !navigator.serviceWorker.controller) {
+        notice.classList.add('hidden');
+        displayedUpdateVersion = null;
+        return false;
+      }
+      const candidate = registration.waiting;
+      const version = await getWaitingUpdateVersion(registration);
+      if (registration.waiting !== candidate) return false;
+      const dismissed = localStorage.getItem(DISMISSED_UPDATE_KEY);
+      if (!force && dismissed === version) {
+        notice.classList.add('hidden');
+        document.getElementById('updateStatus').textContent = '';
+        return false;
+      }
+      displayedUpdateVersion = version;
+      notice.classList.remove('hidden');
+      document.getElementById('updateStatus').textContent = 'Eine neue Version ist verfügbar.';
+      return true;
     }
 
     function watchForUpdates(registration) {
@@ -1597,6 +1643,14 @@
       });
     }
 
+    document.getElementById('dismissUpdateBtn').addEventListener('click', () => {
+      if (displayedUpdateVersion) {
+        localStorage.setItem(DISMISSED_UPDATE_KEY, displayedUpdateVersion);
+      }
+      document.getElementById('updateNotice').classList.add('hidden');
+      document.getElementById('updateStatus').textContent = '';
+    });
+
     document.getElementById('checkOfflineBtn').addEventListener('click', checkOfflineStatus);
     document.getElementById('checkUpdatesBtn').addEventListener('click', async () => {
       const field = document.getElementById('updateStatus');
@@ -1607,8 +1661,8 @@
       field.textContent = 'Suche nach neuer Version…';
       try {
         await swRegistration.update();
-        showPendingUpdate(swRegistration);
-        if (!swRegistration.waiting) field.textContent = 'Keine installierbare Aktualisierung gefunden.';
+        const shown = await showPendingUpdate(swRegistration, true);
+        if (!shown && !swRegistration.waiting) field.textContent = 'Keine neue Version gefunden.';
       } catch (error) {
         field.textContent = 'Updateprüfung fehlgeschlagen. Internetverbindung prüfen.';
       }
@@ -1616,12 +1670,15 @@
     document.getElementById('installUpdateBtn').addEventListener('click', () => {
       if (!swRegistration || !swRegistration.waiting) return;
       updateRequested = true;
+      document.getElementById('updateNotice').classList.add('hidden');
       document.getElementById('updateStatus').textContent = 'Aktualisierung wird aktiviert…';
       swRegistration.waiting.postMessage({ type: 'SKIP_WAITING' });
     });
 
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker.addEventListener('controllerchange', () => {
+        document.getElementById('updateNotice').classList.add('hidden');
+        document.getElementById('updateStatus').textContent = '';
         if (updateRequested) window.location.reload();
         else checkOfflineStatus();
       });
