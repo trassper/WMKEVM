@@ -128,6 +128,15 @@
     .med-info-list {
       margin: 0; padding-left: 18px; color: var(--text); line-height: 1.55;
     }
+    .med-info-box.indication .med-info-list, .med-info-box.contra .med-info-list, .med-info-box.sideeffects .med-info-list { color: inherit; }
+    .med-accordion { padding: 0; overflow: hidden; }
+    .med-accordion summary { cursor: pointer; padding: 15px; font-size: 0.94rem; font-weight: 800; list-style: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .med-accordion summary::-webkit-details-marker { display: none; }
+    .med-accordion summary::after { content: '⌄'; font-size: 1.25rem; transition: transform .15s; }
+    .med-accordion[open] summary::after { transform: rotate(180deg); }
+    .med-accordion .med-accordion-content { padding: 0 15px 15px; }
+    .med-accordion .med-info-list { color: inherit; }
+    .med-info-placeholder { color: var(--muted); margin: 0; line-height: 1.5; font-size: .9rem; }
     .chip-row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
     .chip {
       background: #fff5f5; color: var(--brand); border: 1px solid #f2c8c8; border-radius: 999px; padding: 8px 12px; font-size: 0.88rem; font-weight: 700;
@@ -306,40 +315,728 @@
     ];
 
     const medications = {
-      M1: { code: 'M1', title: 'Acetylsalicylsäure', description: 'ASS im EVM-Kontext.', meta: ['ACS', 'ASS'], pdf: 'pdfs/medikamente/M1.pdf' },
-      M2: {
-        code: 'M2',
-        title: 'Adrenalin',
-        description: 'Notfallmedikament.',
-        meta: ['Notfall'],
-        pdf: 'pdfs/medikamente/M2.pdf',
-        structured: true,
-        indication: ['Reanimation', 'Anaphylaxie', 'Obere Atemwegsobstruktion' , 'Bedrohliche Bradykardie'],
-        contraindication: ['Im vitalen Notfall keine absolute Kontraindikation', 'Allergie gegen den Wirkstoff'],
-        dosage: ['Reanimation Erw./Jugendl.: 1 mg i.v./i.o.','Reanimation Kind: 0,01 mg/kgKG i.v./i.o', 'Anaphylaxie:  bis 30 kgKG: 0,01 mg/kg i.m, 30–60 kgKG: 0,1 mg/10 kgKG i.m., 60 kgKG: 0,6 mg i.m', 'Bradykardie:  Überbrückende Maßnahme: 1mg + 99ml NaCl 0,9% (1:100), dann 0,01mg (1ml) i.v., Adrenalin-Spritzenpumpe: 5 mg/50 ml (+ 45 ml NaCl 0,9 %), Start: 1,2 ml/h = 2 µg/min, Laufgeschwindigkeit anpassen zwischen 1,2 – 7,2 ml/h = 2 – 12 µg/min'],
-        effect: ['Vasokonstriktion', 'Bronchodilatation', 'Steigerung von Herzfrequenz und Kontraktilität'],
-        sideEffects: ['Tachykardie', 'Rhythmusstörungen', 'Hypertonie', 'Unruhe / Tremor'],
-        notes: ['Nur als App-Vorlage dargestellt', 'Maßgeblich bleiben offizielle Unterlagen und Freigaben']
-      },
-      M3: { code: 'M3', title: 'Amiodaron', description: 'Rhythmustherapie.', meta: ['Reanimation'], pdf: 'pdfs/medikamente/M3.pdf' },
-      M4: { code: 'M4', title: 'Atropin', description: 'Bradykardie.', meta: ['Bradykardie'], pdf: 'pdfs/medikamente/M4.pdf' },
-      M5: { code: 'M5', title: 'Butylscopolamin', description: 'Abdomen.', meta: ['Spasmolyse'], pdf: 'pdfs/medikamente/M5.pdf' },
-      M6: { code: 'M6', title: 'Clemastinfumarat', description: 'Allergie.', meta: ['Antihistaminikum'], pdf: 'pdfs/medikamente/M6.pdf' },
-      M7: { code: 'M7', title: 'Dimenhydrinat', description: 'Antiemese.', meta: ['Übelkeit'], pdf: 'pdfs/medikamente/M7.pdf' },
-      M9: { code: 'M9', title: 'Esketamin', description: 'Trauma Schmerz.', meta: ['Analgesie'], pdf: 'pdfs/medikamente/M9.pdf' },
-      M12: { code: 'M12', title: 'Glukose', description: 'Hypoglykämie.', meta: ['BZ'], pdf: 'pdfs/medikamente/M12.pdf' },
-      M13: { code: 'M13', title: 'Glycerolnitrat', description: 'ACS und Dyspnoe.', meta: ['Nitrat'], pdf: 'pdfs/medikamente/M13.pdf' },
-      M14: { code: 'M14', title: 'Ipratropiumbromid', description: 'Atemwege.', meta: ['Vernebler'], pdf: 'pdfs/medikamente/M14.pdf' },
-      M15: { code: 'M15', title: 'Levetiracetam', description: 'Status epilepticus.', meta: ['Neurologie'], pdf: 'pdfs/medikamente/M15.pdf' },
-      M16: { code: 'M16', title: 'Midazolam', description: 'Krampfanfall und Sedierung.', meta: ['Sedierung'], pdf: 'pdfs/medikamente/M16.pdf' },
-      M17: { code: 'M17', title: 'Morphin', description: 'Thoraxschmerz.', meta: ['Analgesie'], pdf: 'pdfs/medikamente/M17.pdf' },
-      M18: { code: 'M18', title: 'Nalbuphin', description: 'Schmerz.', meta: ['Analgesie'], pdf: 'pdfs/medikamente/M18.pdf' },
-      M20: { code: 'M20', title: 'Paracetamol', description: 'Schmerz.', meta: ['Analgesie'], pdf: 'pdfs/medikamente/M20.pdf' },
-      M22: { code: 'M22', title: 'Prednisolon', description: 'Atemwege und Allergie.', meta: ['Entzündung'], pdf: 'pdfs/medikamente/M22.pdf' },
-      M23: { code: 'M23', title: 'Salbutamol', description: 'Atemwege.', meta: ['Bronchodilatation'], pdf: 'pdfs/medikamente/M23.pdf' },
-      M25: { code: 'M25', title: 'Thiamin', description: 'Hypoglykämie.', meta: ['Begleitmedikation'], pdf: 'pdfs/medikamente/M25.pdf' },
-      M26: { code: 'M26', title: 'Urapidil', description: 'Hypertonie.', meta: ['RR-Senkung'], pdf: 'pdfs/medikamente/M26.pdf' }
-    };
+  "M1": {
+    "code": "M1",
+    "title": "Acetylsalicylsäure",
+    "description": "ASS im EVM-Kontext.",
+    "meta": [
+      "ACS",
+      "ASS"
+    ],
+    "pdf": "pdfs/medikamente/M1.pdf",
+    "structured": true,
+    "indication": [
+      "Akutes Koronarsyndrom (ACS)."
+    ],
+    "contraindication": [
+      "Allergie gegen Acetylsalicylsäure oder die Substanzklasse (insbesondere Analgetika-Asthma).",
+      "Akute gastrointestinale Ulzera.",
+      "Schwangerschaft."
+    ],
+    "dosage": [
+      "250 mg i.v. einmalig."
+    ],
+    "preparation": [
+      "500 mg Trockensubstanz mit 5 ml Wasser für Injektionszwecke auflösen.",
+      "Konzentration: 100 mg/ml.",
+      "2,5 ml (= 250 mg) langsam i.v. verabreichen; übrige 2,5 ml verwerfen."
+    ],
+    "sideEffects": [
+      "Magen-Darm-Beschwerden.",
+      "Ulcus-Blutung bei entsprechender Anamnese.",
+      "Überempfindlichkeitsreaktionen, bis hin zu Bronchospasmus (Analgetika-Asthma).",
+      "Bei schneller Injektion lokale Venenreizung bis Phlebitis."
+    ],
+    "effect": [
+      "Hemmung der Thrombozytenaggregation durch Blockade der Thromboxanbildung.",
+      "Antiphlogistisch, analgetisch und antipyretisch."
+    ]
+  },
+  "M2": {
+    "code": "M2",
+    "title": "Adrenalin",
+    "description": "Notfallmedikament.",
+    "meta": [
+      "Notfall"
+    ],
+    "pdf": "pdfs/medikamente/M2.pdf",
+    "structured": true,
+    "indication": [
+      "Kardiopulmonale Reanimation.",
+      "Anaphylaktische Reaktion.",
+      "Bedrohliche Bradykardie.",
+      "Extrapulmonale/obere Atemwegsobstruktion (inhalative Anwendung)."
+    ],
+    "contraindication": [
+      "Bei vitaler Indikation keine absolute Kontraindikation.",
+      "Allergie gegen den Wirkstoff bzw. die Substanzklasse."
+    ],
+    "dosage": [
+      "Reanimation Erwachsene/Jugendliche: 1 mg i.v./i.o.; Wiederholung alle 3–5 Minuten.",
+      "Reanimation Kinder: 0,01 mg/kgKG i.v./i.o. gemäß Reanimationsalgorithmus.",
+      "Anaphylaxie i.m.: bis 30 kgKG 0,01 mg/kgKG; 30–60 kgKG 0,1 mg pro 10 kgKG; über 60 kgKG 0,5 mg. Bei Bedarf einmalige Wiederholung nach 5 Minuten.",
+      "Obere Atemwegsobstruktion: 5 mg unverdünnt inhalativ vernebeln.",
+      "Bedrohliche Bradykardie: 0,01 mg langsam i.v. als überbrückende Maßnahme, nach 3 Minuten einmal wiederholbar.",
+      "Bedrohliche Bradykardie: Spritzenpumpe mit 0,5 mg auf insgesamt 50 ml, Start 12 ml/h (2 µg/min), Anpassung bis 72 ml/h (12 µg/min)."
+    ],
+    "preparation": [
+      "Reanimation: 10 mg Adrenalin mit NaCl 0,9 % auf insgesamt 100 ml verdünnen (0,1 mg/ml). Daraus 10 ml in eine Spritze aufziehen = 1 mg.",
+      "Bradykardie, Push-Dosis: 1 mg mit NaCl 0,9 % auf insgesamt 100 ml verdünnen (0,01 mg/ml); daraus 1 ml = 0,01 mg i.v.",
+      "Bradykardie, Spritzenpumpe: 50 ml derselben 0,01-mg/ml-Lösung in eine 50-ml-Spritze aufziehen = 0,5 mg/50 ml. Start 12 ml/h, Anpassung 12–72 ml/h.",
+      "Anaphylaxie i.m.: 1-mg/ml-Lösung unverdünnt in eine 1-ml-Spritze aufziehen; 0,5 ml = 0,5 mg. Kinderdosis gewichtsabhängig.",
+      "Obere Atemwegsobstruktion: 5 ml zu je 1 mg/ml (= 5 mg) unverdünnt in die Verneblerkammer."
+    ],
+    "effect": [
+      "Vasokonstriktion durch α-Rezeptorwirkung.",
+      "Steigerung von Herzfrequenz und Kontraktilität durch β1-Rezeptoren.",
+      "Bronchodilatation durch β2-Rezeptoren."
+    ],
+    "sideEffects": [
+      "Tachykardie.",
+      "Herzrhythmusstörungen (bis Kammerflimmern).",
+      "Hypertonie.",
+      "Nekrosen bei arterieller Injektion."
+    ],
+    "notes": [
+      "Nur als App-Vorlage dargestellt",
+      "Maßgeblich bleiben offizielle Unterlagen und Freigaben"
+    ]
+  },
+  "M3": {
+    "code": "M3",
+    "title": "Amiodaron",
+    "description": "Rhythmustherapie.",
+    "meta": [
+      "Reanimation"
+    ],
+    "pdf": "pdfs/medikamente/M3.pdf",
+    "structured": true,
+    "indication": [],
+    "contraindication": [],
+    "dosage": [],
+    "preparation": [],
+    "sideEffects": [],
+    "effect": []
+  },
+  "M4": {
+    "code": "M4",
+    "title": "Atropin",
+    "description": "Bradykardie.",
+    "meta": [
+      "Bradykardie"
+    ],
+    "pdf": "pdfs/medikamente/M4.pdf",
+    "structured": true,
+    "indication": [
+      "Akute symptomatische Bradykardie (beispielsweise Herzfrequenz unter 50/min mit Übelkeit, Schläfrigkeit, Schwindel oder Atemnot)."
+    ],
+    "contraindication": [
+      "Allergie gegen Atropin bzw. die Substanzklasse.",
+      "AV-Block II° Typ Mobitz II (außer Erstgabe) bzw. AV-Block III° gemäß Algorithmus K3."
+    ],
+    "dosage": [
+      "0,5 mg i.v.",
+      "Bei anhaltender symptomatischer Bradykardie Wiederholung von 0,5 mg alle 3–5 Minuten.",
+      "MAXIMAL 3 mg GESAMTDOSIS."
+    ],
+    "preparation": [
+      "1 Ampulle mit 0,5 mg in 1 ml unverdünnt aufziehen.",
+      "Konzentration: 0,5 mg/ml; 1 ml = 0,5 mg."
+    ],
+    "sideEffects": [
+      "Mundtrockenheit und verminderte Schweißsekretion.",
+      "Sehstörungen (Mydriasis, Akkommodationsstörungen).",
+      "Tachykardie.",
+      "Selten paradoxe Bradykardie."
+    ],
+    "effect": [
+      "Hemmung muskarinischer Acetylcholinrezeptoren (Vagolyse).",
+      "Anstieg der Herzfrequenz und Verbesserung der AV-Überleitung.",
+      "Verminderte Drüsen- und Schweißsekretion."
+    ]
+  },
+  "M5": {
+    "code": "M5",
+    "title": "Butylscopolamin",
+    "description": "Abdomen.",
+    "meta": [
+      "Spasmolyse"
+    ],
+    "pdf": "pdfs/medikamente/M5.pdf",
+    "structured": true,
+    "indication": [
+      "Starke kolikartige abdominelle Schmerzen, insbesondere bei Verdacht auf Gallenkolik (ggf. in Kombination mit einem weiteren Analgetikum)."
+    ],
+    "contraindication": [
+      "Allergie gegen Butylscopolamin bzw. die Substanzklasse.",
+      "Engwinkelglaukom (grüner Star).",
+      "Blasenentleerungsstörung mit Restharnbildung.",
+      "Mechanische Stenosen im Magen-Darm-Kanal bzw. Megakolon.",
+      "Tachyarrhythmie.",
+      "Akutes Lungenödem.",
+      "Schwere Zerebralsklerose.",
+      "Kreislaufkriterien aus K16a nicht erfüllt: RR systolisch ≤ 100 mmHg oder Herzfrequenz ≤ 50/min."
+    ],
+    "dosage": [
+      "20 mg langsam i.v."
+    ],
+    "preparation": [
+      "1 Ampulle mit 20 mg/1 ml und 9 ml NaCl 0,9 % in eine 10-ml-Spritze aufziehen.",
+      "Konzentration: 2 mg/ml.",
+      "Gesamte 10 ml = 20 mg langsam i.v. verabreichen."
+    ],
+    "sideEffects": [
+      "Hauttrockenheit/-rötung und Mundtrockenheit.",
+      "ZNS-Störungen (Unruhe, Halluzinationen, Sehstörungen).",
+      "Tachykardie.",
+      "Miktionsbeschwerden.",
+      "Glaukomauslösung."
+    ],
+    "effect": [
+      "Spasmolytisch; entspannt glatte Muskulatur."
+    ]
+  },
+  "M6": {
+    "code": "M6",
+    "title": "Clemastinfumarat",
+    "description": "Allergie.",
+    "meta": [
+      "Antihistaminikum"
+    ],
+    "pdf": "pdfs/medikamente/M6.pdf",
+    "structured": true,
+    "indication": [
+      "Anaphylaktische Reaktion (ergänzende Therapie)."
+    ],
+    "contraindication": [
+      "Kinder unter 1 Jahr.",
+      "Allergie gegen Clemastin bzw. die Substanzklasse.",
+      "Engwinkelglaukom (grüner Star).",
+      "Phäochromozytom.",
+      "Porphyrie.",
+      "Symptomatische Prostatahyperplasie.",
+      "Leber- oder Niereninsuffizienz."
+    ],
+    "dosage": [
+      "Erwachsene: 2 mg langsam i.v. unter Kontrolle der Herzfrequenz.",
+      "Kinder über 1 Jahr: 0,03 mg/kgKG i.v. unter Kontrolle der Herzfrequenz.",
+      "Einmalgabe ist meist ausreichend."
+    ],
+    "preparation": [
+      "1 Ampulle mit 2 mg in 2 ml unverdünnt aufziehen.",
+      "Konzentration: 1 mg/ml.",
+      "2 ml = 2 mg Clemastin."
+    ],
+    "sideEffects": [
+      "Überempfindlichkeitsreaktionen, Seh- und Schwindelstörungen.",
+      "Erregung oder Kopfschmerzen.",
+      "Mundtrockenheit und gastrointestinale Störungen.",
+      "Ödeme, Muskelkrämpfe und Beeinträchtigung der Atmung."
+    ],
+    "effect": [
+      "H1-Antihistaminikum; blockiert Histamin-H1-Rezeptoren."
+    ]
+  },
+  "M7": {
+    "code": "M7",
+    "title": "Dimenhydrinat",
+    "description": "Antiemese.",
+    "meta": [
+      "Übelkeit"
+    ],
+    "pdf": "pdfs/medikamente/M7.pdf",
+    "structured": true,
+    "indication": [
+      "Starke Übelkeit zur Abwendung einer Lebensgefahr oder eines wesentlichen Folgeschadens."
+    ],
+    "contraindication": [
+      "Allergie gegen Dimenhydrinat bzw. die Substanzklasse.",
+      "Akuter Asthmaanfall.",
+      "Engwinkelglaukom (grüner Star).",
+      "Phäochromozytom.",
+      "Porphyrie.",
+      "Prostatahyperplasie.",
+      "Krampfanfälle (Epilepsie, Eklampsie)."
+    ],
+    "dosage": [
+      "Langsam i.v.",
+      "Ab 14 Jahren: maximal 62 mg.",
+      "Kinder 6 bis unter 14 Jahre: 1,25 mg/kgKG gemäß Vorlage."
+    ],
+    "preparation": [
+      "Fertiglösung: 10 ml enthalten 62 mg Dimenhydrinat.",
+      "Konzentration: 6,2 mg/ml.",
+      "10 ml = 62 mg; langsam i.v. verabreichen."
+    ],
+    "sideEffects": [
+      "Schläfrigkeit, Benommenheit, Schwindelgefühl, Muskelschwäche.",
+      "Tachykardie und allergische Hautreaktionen.",
+      "Mundtrockenheit und Magen-Darm-Beschwerden.",
+      "Gelegentlich paradoxe Unruhe bzw. Angstzustände, besonders bei Kindern."
+    ],
+    "effect": [
+      "Antiemetisch; H1-antihistaminerge Wirkung."
+    ]
+  },
+  "M9": {
+    "code": "M9",
+    "title": "Esketamin",
+    "description": "Trauma Schmerz.",
+    "meta": [
+      "Analgesie"
+    ],
+    "pdf": "pdfs/medikamente/M9.pdf",
+    "structured": true,
+    "indication": [
+      "Traumatisch bedingte starke Schmerzen (NRS > 5).",
+      "Schmerzen bei Kindern von 1 bis unter 12 Jahren gemäß pädiatrischem Schmerzalgorithmus."
+    ],
+    "contraindication": [
+      "Bewusstseinsstörung (GCS < 12) oder Einfluss psychoaktiver Substanzen.",
+      "Hinweise auf akute ischämische Herzerkrankung bei Monotherapie mit Esketamin.",
+      "Manifeste Hyperthyreose.",
+      "Hypertensive Entgleisung.",
+      "Allergie gegen Esketamin bzw. die Substanzklasse.",
+      "Schwangerschaft (relative Kontraindikation)."
+    ],
+    "dosage": [
+      "Ab 12 Jahren, i.v.: 0,25 mg/kgKG (= Körpergewicht in kg ÷ 4 als mg).",
+      "Ab 12 Jahren, intranasal: 0,5 mg/kgKG (= Körpergewicht in kg ÷ 2 als mg).",
+      "Kinder 1 bis unter 12 Jahre, intranasal: 1 mg/kgKG, maximal 50 mg.",
+      "Ab 12 Jahren bei i.v.-Gabe einmalige Wiederholung der Initialdosis gemäß Algorithmus möglich."
+    ],
+    "preparation": [
+      "i.v.: 1 Ampulle mit 50 mg/2 ml plus 8 ml NaCl 0,9 % in eine 10-ml-Spritze aufziehen = 50 mg/10 ml = 5 mg/ml.",
+      "i.v.: 0,25 mg/kgKG entspricht 0,05 ml/kgKG der verdünnten Lösung.",
+      "Intranasal: Lösung unverdünnt mit 50 mg/2 ml (= 25 mg/ml) aufziehen; 0,2 ml = 5 mg.",
+      "Intranasale Dosis auf beide Nasenlöcher verteilen; passende kleine Spritzen/MAD verwenden."
+    ],
+    "sideEffects": [
+      "Sympathomimetische Wirkung mit Blutdruck- und Frequenzanstieg sowie Bronchodilatation.",
+      "Psychische Veränderungen (z. B. „neben der Spur“, Dysphorie, Euphorie).",
+      "Übelkeit, insbesondere bei rascher Gabe.",
+      "Bewusstseinstrübung mit Gefahr der Atemwegsverlegung."
+    ],
+    "effect": [
+      "Dosisabhängig analgetisch, in höherer Dosis anästhetisch (dissoziative Anästhesie).",
+      "Vorwiegend NMDA-Rezeptorantagonismus im ZNS."
+    ]
+  },
+  "M12": {
+    "code": "M12",
+    "title": "Glukose",
+    "description": "Hypoglykämie.",
+    "meta": [
+      "BZ"
+    ],
+    "pdf": "pdfs/medikamente/M12.pdf",
+    "structured": true,
+    "indication": [
+      "Symptomatische Hypoglykämie bei Erwachsenen: BZ ≤ 60 mg/dl (3,3 mmol/l).",
+      "Symptomatische Hypoglykämie bei Kindern: BZ ≤ 45 mg/dl (2,5 mmol/l).",
+      "Symptomatische Hypoglykämie bei Neugeborenen: BZ ≤ 50 mg/dl (2,8 mmol/l)."
+    ],
+    "contraindication": [
+      "Hyperglykämie."
+    ],
+    "dosage": [
+      "Erwachsene: 8 g Glucose i.v., 1:1 mit NaCl 0,9 % verdünnen.",
+      "Kinder bis 12 Jahre: 0,2 g/kgKG i.v., 1:1 mit NaCl 0,9 % verdünnen.",
+      "Wiederholung frühestens nach 3 Minuten bei fortbestehender Indikation, bis maximal 24 g gemäß Vorlage."
+    ],
+    "preparation": [
+      "Erwachsenendosis: Zweimal je 10 ml Glucose 40 % (je 4 g) mit jeweils 10 ml NaCl 0,9 % in einer 20-ml-Spritze mischen.",
+      "Ergebnis: 2 Spritzen à 20 ml, zusammen 40 ml mit insgesamt 8 g Glucose."
+    ],
+    "sideEffects": [
+      "Hyperglykämie.",
+      "Venenreizung.",
+      "Gewebsnekrosen bei paravenöser Injektion."
+    ],
+    "effect": [
+      "Erhöhung des Blutzuckerspiegels.",
+      "Schnell verfügbarer Energieträger.",
+      "Kann den Kaliumspiegel senken (Vorsicht bei Hypokaliämie)."
+    ]
+  },
+  "M13": {
+    "code": "M13",
+    "title": "Glycerolnitrat",
+    "description": "ACS und Dyspnoe.",
+    "meta": [
+      "Nitrat"
+    ],
+    "pdf": "pdfs/medikamente/M13.pdf",
+    "structured": true,
+    "indication": [
+      "Angina pectoris bzw. akutes Koronarsyndrom.",
+      "Linksherzinsuffizienz mit akuter Dyspnoe.",
+      "Bedrohliche Hypertonie mit Angina pectoris oder Dyspnoe gemäß Algorithmus."
+    ],
+    "contraindication": [
+      "Allergie gegen Glyceroltrinitrat bzw. die Substanzklasse.",
+      "Bekannte Aortenstenose oder hypertroph-obstruktive Kardiomyopathie (HOCM).",
+      "Einnahme von PDE-5-Hemmern in den letzten 48 Stunden.",
+      "Rechtsventrikulärer Myokardinfarkt.",
+      "Herzfrequenz < 50/min oder > 130/min.",
+      "Bei ACS: systolischer RR < 100 mmHg (K1).",
+      "Bei Linksherzinsuffizienz: systolischer RR < 150 mmHg (K2)."
+    ],
+    "dosage": [
+      "1 Hub = 0,4 mg sublingual.",
+      "Bei erneutem Beschwerdebeginn bzw. gemäß Algorithmus erneute Gabe möglich.",
+      "Maximal 3 Hübe = 1,2 mg insgesamt.",
+      "Bei eindeutigem ST-Hebungsinfarkt laut Vorlage nicht empfohlen."
+    ],
+    "preparation": [
+      "Fertiges Nitrolingual® Pumpspray; kein Aufziehen erforderlich.",
+      "1 Sprühstoß entspricht 0,4 mg Glyceroltrinitrat sublingual."
+    ],
+    "sideEffects": [
+      "Starker Blutdruckabfall, ggf. Synkope.",
+      "Kopfschmerzen.",
+      "Flush.",
+      "Reflektorische Tachykardie."
+    ],
+    "effect": [
+      "Vasodilatation, besonders venös; Vorlastsenkung.",
+      "Verminderung der kardialen Füllungsdrücke und des Sauerstoffbedarfs.",
+      "Durch Dilatation größerer Arterien auch Nachlastsenkung."
+    ]
+  },
+  "M14": {
+    "code": "M14",
+    "title": "Ipratropiumbromid",
+    "description": "Atemwege.",
+    "meta": [
+      "Vernebler"
+    ],
+    "pdf": "pdfs/medikamente/M14.pdf",
+    "structured": true,
+    "indication": [
+      "Akute obstruktive Atemwegserkrankung (Asthma bronchiale, COPD), ergänzend zu Beta-Sympathomimetika."
+    ],
+    "contraindication": [
+      "Allergie gegen Ipratropiumbromid bzw. die Substanzklasse.",
+      "Schwangerschaft."
+    ],
+    "dosage": [
+      "Kinder bis einschließlich 12 Jahre: 0,25 mg über Sauerstoffvernebler.",
+      "Kinder über 12 Jahre und Erwachsene: 0,5 mg über Sauerstoffvernebler.",
+      "Gegebenenfalls Verdünnung entsprechend Vernebler und Herstellerempfehlung."
+    ],
+    "preparation": [
+      "Kinder bis einschließlich 12 Jahre: 1 Ampulle mit 0,25 mg/2 ml in die Verneblerkammer geben.",
+      "Kinder über 12 Jahre und Erwachsene: 2 Ampullen mit jeweils 0,25 mg/2 ml (= 0,5 mg in 4 ml) in die Verneblerkammer geben.",
+      "Sauerstoffverneblung; nur bei Bedarf nach Geräteanforderung mit NaCl 0,9 % ergänzen."
+    ],
+    "sideEffects": [
+      "Kopfschmerzen und Schwindel.",
+      "Mydriasis.",
+      "Tachykardie und Palpitationen.",
+      "Paradoxer Bronchospasmus.",
+      "Husten, trockener Mund, Übelkeit."
+    ],
+    "effect": [
+      "Blockiert muskarinische Acetylcholinrezeptoren der Bronchialmuskulatur.",
+      "Führt zur Bronchodilatation."
+    ]
+  },
+  "M15": {
+    "code": "M15",
+    "title": "Levetiracetam",
+    "description": "Status epilepticus.",
+    "meta": [
+      "Neurologie"
+    ],
+    "pdf": "pdfs/medikamente/M15.pdf",
+    "structured": true,
+    "indication": [
+      "Benzodiazepin-refraktärer Status epilepticus."
+    ],
+    "contraindication": [
+      "Bekannte Überempfindlichkeit gegen Levetiracetam.",
+      "Bekanntes Long-QT-Syndrom."
+    ],
+    "dosage": [
+      "30 mg/kgKG i.v. als Kurzinfusion über 10 Minuten.",
+      "MAXIMAL 2.000 mg.",
+      "Bei Sistieren des Krampfanfalls Infusion stoppen (Angabe der Vorlage)."
+    ],
+    "preparation": [
+      "4 Durchstechflaschen à 500 mg/5 ml aufziehen (= 2.000 mg in 20 ml).",
+      "Vorher 20 ml aus einem 100-ml-Beutel NaCl 0,9 % entnehmen; anschließend die 20 ml Levetiracetam zugeben.",
+      "Gesamtvolumen: 100 ml; Konzentration: 20 mg/ml.",
+      "Gewichtsabhängige Menge als Kurzinfusion über 10 Minuten verabreichen."
+    ],
+    "sideEffects": [
+      "Kopfschmerzen.",
+      "Müdigkeit bis Somnolenz.",
+      "Schwindel und Gleichgewichtsstörungen.",
+      "Husten.",
+      "Bauchschmerzen, Durchfall und Erbrechen.",
+      "Mögliche QT-Zeit-Verlängerung."
+    ],
+    "effect": [
+      "Beeinflusst neuronale Erregungsweiterleitung und Neurotransmitter-Regulation im ZNS.",
+      "Antiepileptische Wirkung."
+    ]
+  },
+  "M16": {
+    "code": "M16",
+    "title": "Midazolam",
+    "description": "Krampfanfall und Sedierung.",
+    "meta": [
+      "Sedierung"
+    ],
+    "pdf": "pdfs/medikamente/M16.pdf",
+    "structured": true,
+    "indication": [
+      "Akuter, anhaltender Krampfanfall (Status epilepticus).",
+      "Nach Reanimation (ROSC), wenn die Beatmung nicht toleriert wird bzw. gegen den Respirator gearbeitet wird.",
+      "Optional als Co-Medikament bei Analgesie mit Esketamin."
+    ],
+    "contraindication": [
+      "Allergie gegen Midazolam bzw. die Substanzklasse.",
+      "Bewusstseinsstörung (GCS < 12) bzw. Einfluss psychoaktiver Substanzen, z. B. Alkohol, Drogen oder Psychopharmaka.",
+      "Myasthenia gravis."
+    ],
+    "dosage": [
+      "Status epilepticus i.v. oder intranasal: bis 50 kgKG 1 mg/10 kgKG; über 50 kgKG 5 mg. MAXIMAL 5 mg bei der Initialgabe.",
+      "Status epilepticus: i.v. nach 2 Minuten, intranasal nach 4 Minuten erneut gemäß Algorithmus.",
+      "Co-Medikament mit Esketamin – Erwachsene i.v.: 1 mg langsam i.v.",
+      "Co-Medikament mit Esketamin – Erwachsene intranasal: 2 mg.",
+      "Schmerztherapie Kinder intranasal: 0,5 mg/10 kgKG.",
+      "ROSC (nur wenn Beatmung nicht toleriert wird): bis 50 kgKG 1 mg/10 kgKG i.v., über 50 kgKG 5 mg i.v.; ggf. Wiederholung wie initial gemäß Algorithmus."
+    ],
+    "preparation": [
+      "i.v. (Status epilepticus, Co-Medikation, ROSC): 15 mg/3 ml Midazolam mit 12 ml NaCl 0,9 % auf insgesamt 15 ml verdünnen = 1 mg/ml.",
+      "Intranasal (Status epilepticus), Erwachsene: unverdünnt 5 mg/ml. 5 mg = 1 ml; bei Gabe auf beide Nasenlöcher aufteilen.",
+      "Intranasal (Co-Medikation), Erwachsene: 2 mg der unverdünnten 5-mg/ml-Lösung = 0,4 ml insgesamt (je 0,2 ml pro Nasenloch).",
+      "Intranasal Kinder bei Schmerzen: 15 mg/3 ml mit 12 ml NaCl 0,9 % auf insgesamt 15 ml verdünnen = 1 mg/ml; benötigte gewichtsabhängige Dosis auf beide Nasenlöcher verteilen."
+    ],
+    "sideEffects": [
+      "Atemdepression bis Apnoe und mögliche Atemwegsverlegung.",
+      "Bewusstseinstrübung bis Bewusstlosigkeit.",
+      "Hypotonie.",
+      "Anterograde Amnesie.",
+      "Paradoxe Reaktionen, besonders bei älteren Menschen."
+    ],
+    "effect": [
+      "Sedierend, hypnotisch, anxiolytisch, amnestisch und antikonvulsiv.",
+      "Muskelrelaxierend; dämpft das zentrale Nervensystem."
+    ]
+  },
+  "M17": {
+    "code": "M17",
+    "title": "Morphin",
+    "description": "Thoraxschmerz.",
+    "meta": [
+      "Analgesie"
+    ],
+    "pdf": "pdfs/medikamente/M17.pdf",
+    "structured": true,
+    "indication": [
+      "Starke, krankheitsbedingte Schmerzen (NRS > 5), insbesondere thorakale Schmerzen."
+    ],
+    "contraindication": [
+      "Allergie gegen Morphin bzw. die Substanzklasse.",
+      "Bewusstseinsstörung oder Einfluss psychoaktiver Substanzen (GCS < 12).",
+      "Atemstörung: Atemfrequenz < 10/min oder SpO₂ < 92 %.",
+      "Kreislaufinstabilität: Herzfrequenz < 50/min oder systolischer RR < 100 mmHg.",
+      "Eingeschränkte Zugänglichkeit zum Patienten.",
+      "Schwangerschaft."
+    ],
+    "dosage": [
+      "Initial 0,04 mg/kgKG langsam i.v. (2 Minuten pro mg).",
+      "Bei Bedarf nach Wirkung 1 mg alle 2 Minuten.",
+      "MAXIMAL 5 mg GESAMTDOSIS (einschließlich Initialgabe)."
+    ],
+    "preparation": [
+      "1 Ampulle mit 10 mg/1 ml Morphin und 9 ml NaCl 0,9 % in eine 10-ml-Spritze aufziehen.",
+      "Konzentration: 1 mg/ml."
+    ],
+    "sideEffects": [
+      "Übelkeit (daher langsame Gabe).",
+      "Psychische Veränderungen (z. B. Euphorie, Dysphorie).",
+      "Atemdepression.",
+      "Bewusstseinstrübung."
+    ],
+    "effect": [
+      "Bindung an Opioidrezeptoren im zentralen und peripheren Nervensystem.",
+      "Analgetisch, antitussiv, sedierend und miotisch."
+    ]
+  },
+  "M18": {
+    "code": "M18",
+    "title": "Nalbuphin",
+    "description": "Schmerz.",
+    "meta": [
+      "Analgesie"
+    ],
+    "pdf": "pdfs/medikamente/M18.pdf",
+    "structured": true,
+    "indication": [
+      "Starke traumatische oder nicht traumatische Schmerzen (NRS > 5), insbesondere abdominelle und Rückenschmerzen."
+    ],
+    "contraindication": [
+      "Bewusstseinsstörung (GCS < 12) oder Einfluss psychoaktiver Substanzen.",
+      "Kreislaufinstabilität: Herzfrequenz < 50/min oder systolischer RR < 100 mmHg.",
+      "Schwere Nieren- oder Leberschäden.",
+      "Aktuelle Therapie mit μ-agonistischen Opioiden (z. B. Morphin, Fentanyl, Methadon).",
+      "Kinder unter 18 Monaten.",
+      "Relative Kontraindikation: Ateminsuffizienz (Atemfrequenz < 10/min oder SpO₂ < 90 %).",
+      "Relative Kontraindikation: Schwangerschaft."
+    ],
+    "dosage": [
+      "12 bis einschließlich 65 Jahre: initial 0,2 mg/kgKG langsam i.v. über 30 Sekunden.",
+      "Über 65 Jahre: initial 0,1 mg/kgKG langsam i.v. über 30 Sekunden.",
+      "Bei weiter bestehenden Voraussetzungen Wiederholung nach frühestens 6 Minuten: 0,1 mg/kgKG.",
+      "MAXIMAL 20 mg GESAMTDOSIS."
+    ],
+    "preparation": [
+      "1 Ampulle 20 mg/2 ml mit 8 ml NaCl 0,9 % auf insgesamt 10 ml aufziehen.",
+      "Konzentration: 2 mg/ml.",
+      "Langsam i.v. über 30 Sekunden; keine zusätzliche Gewichtstabelle."
+    ],
+    "sideEffects": [
+      "Bewusstseinstrübung und psychische Veränderungen (z. B. Dysphorie).",
+      "Kreislaufstörungen.",
+      "Schwindel, Übelkeit und Erbrechen.",
+      "Verstärkung dämpfender Wirkungen anderer ZNS-wirksamer Arzneimittel."
+    ],
+    "effect": [
+      "Opioidanalgetikum mit agonistischer/antagonistischer Wirkung (Antagonismus am μ-Rezeptor).",
+      "Analgetisch, antitussiv, sedierend und miotisch."
+    ]
+  },
+  "M20": {
+    "code": "M20",
+    "title": "Paracetamol",
+    "description": "Schmerz.",
+    "meta": [
+      "Analgesie"
+    ],
+    "pdf": "pdfs/medikamente/M20.pdf",
+    "structured": true,
+    "indication": [
+      "Starke Schmerzen (NRS > 5), insbesondere abdominelle Schmerzen."
+    ],
+    "contraindication": [
+      "Allergien gegenüber Paracetamol oder anderen NSAR (Angabe der lokalen Vorlage).",
+      "Leberfunktionsstörungen (z. B. schwere Mangelernährung oder schwerer Alkoholmissbrauch).",
+      "Schwere Nierenerkrankung.",
+      "Blutbildungsstörungen angeboren oder erworben (z. B. hepatische Porphyrie, Glucose-6-Phosphat-Dehydrogenase-Mangel, Chemotherapie).",
+      "Epilepsie mit Einnahme von Antiepileptika (Angabe der lokalen Vorlage).",
+      "Schwangerschaft (relative Kontraindikation laut lokaler Vorlage)."
+    ],
+    "dosage": [
+      "Ab 12 Jahren und mindestens 50 kgKG: 1.000 mg i.v. über 15 Minuten.",
+      "Keine Wiederholung im Rettungsdienst.",
+      "Tageshöchstdosis beachten (bei Erwachsenen insgesamt maximal 4 g laut Vorlage) und zeitlichen Abstand zu vorangegangenen Gaben berücksichtigen."
+    ],
+    "preparation": [
+      "1 Fertigflasche mit 100 ml = 1.000 mg Paracetamol.",
+      "Konzentration: 10 mg/ml; ohne Verdünnung als Kurzinfusion über 15 Minuten."
+    ],
+    "sideEffects": [
+      "Blutdruckabfall und Übelkeit.",
+      "Asthmaanfall.",
+      "Blutbildungsstörungen (selten), ggf. Agranulozytose.",
+      "Allergische Haut- und Schleimhautreaktionen."
+    ],
+    "effect": [
+      "Analgetisch (peripher und vermutlich zentral).",
+      "Antipyretisch; nur geringe antiphlogistische Wirkung."
+    ]
+  },
+  "M22": {
+    "code": "M22",
+    "title": "Prednisolon",
+    "description": "Atemwege und Allergie.",
+    "meta": [
+      "Entzündung"
+    ],
+    "pdf": "pdfs/medikamente/M22.pdf",
+    "structured": true,
+    "indication": [
+      "Akute obstruktive Atemwegserkrankung (Asthma/COPD).",
+      "Extrapulmonale/obere Atemwegsobstruktion.",
+      "Anaphylaxie mit leichter Symptomatik (Grad I): nur bei Rebound-Symptomatik.",
+      "Anaphylaxie mit Obstruktion der oberen oder unteren Atemwege: ergänzend gemäß K5/K6/K7."
+    ],
+    "contraindication": [
+      "Allergie gegen Prednisolon, Prednison oder die Substanzklasse."
+    ],
+    "dosage": [
+      "Kinder bis einschließlich 12 Jahre: 100 mg rektal (1 Zäpfchen), nur wenn dies ohne kontraproduktive Unruhe möglich ist.",
+      "Erwachsene und Kinder über 12 Jahre: 250 mg langsam i.v. über 5 Minuten.",
+      "Bei leichter Anaphylaxie: nur bei Rebound; bei obstruktiven Atemwegssymptomen gemäß dem jeweiligen Atemwegsalgorithmus.",
+      "Prednisolon ist bei schwerer Anaphylaxie ergänzend und ersetzt nicht Adrenalin."
+    ],
+    "preparation": [
+      "Solu-Decortin H: 250 mg Trockensubstanz mit 5 ml Wasser für Injektionszwecke lösen.",
+      "Gesamte 5 ml aufziehen = 250 mg/5 ml = 50 mg/ml.",
+      "5 ml (= 250 mg) langsam i.v. über 5 Minuten.",
+      "Kinder rektal: 1 Zäpfchen mit 100 mg; keine Spritzenzubereitung."
+    ],
+    "sideEffects": [
+      "–"
+    ],
+    "effect": [
+      "Entzündungshemmend.",
+      "Immunsuppressiv."
+    ]
+  },
+  "M23": {
+    "code": "M23",
+    "title": "Salbutamol",
+    "description": "Atemwege.",
+    "meta": [
+      "Bronchodilatation"
+    ],
+    "pdf": "pdfs/medikamente/M23.pdf",
+    "structured": true,
+    "indication": [],
+    "contraindication": [],
+    "dosage": [],
+    "preparation": [],
+    "sideEffects": [],
+    "effect": []
+  },
+  "M25": {
+    "code": "M25",
+    "title": "Thiamin",
+    "description": "Hypoglykämie.",
+    "meta": [
+      "Begleitmedikation"
+    ],
+    "pdf": "pdfs/medikamente/M25.pdf",
+    "structured": true,
+    "indication": [],
+    "contraindication": [],
+    "dosage": [],
+    "preparation": [],
+    "sideEffects": [],
+    "effect": []
+  },
+  "M26": {
+    "code": "M26",
+    "title": "Urapidil",
+    "description": "Hypertonie.",
+    "meta": [
+      "RR-Senkung"
+    ],
+    "pdf": "pdfs/medikamente/M26.pdf",
+    "structured": true,
+    "indication": [],
+    "contraindication": [],
+    "dosage": [],
+    "preparation": [],
+    "sideEffects": [],
+    "effect": []
+  }
+};
 
     const algorithmGrid = document.getElementById('algorithmGrid');
     const medicationListGrid = document.getElementById('medicationListGrid');
@@ -479,6 +1176,11 @@
     }
 
     function setMode(mode) {
+      if (!detailView.classList.contains('hidden')) {
+        detailView.classList.add('hidden');
+        backButton.classList.add('hidden');
+        resetDetailSections();
+      }
       currentMode = mode;
       tabAlgorithms.classList.toggle('active', mode === 'algorithms');
       tabMedications.classList.toggle('active', mode === 'medications');
@@ -540,6 +1242,8 @@
       detailTitle.textContent = algorithm.title;
       detailDescription.textContent = algorithm.description;
       detailTags.innerHTML = algorithm.tags.map(tag => `<span class="chip">${tag}</span>`).join('');
+      structuredMedicationBox.classList.add('hidden');
+      structuredMedicationContent.innerHTML = '';
       openPdfExternalButton.onclick = () => openPdfExternal(algorithm.pdf);
       detailMedsSection.classList.remove('hidden');
       detailRelatedSection.classList.remove('hidden');
@@ -592,19 +1296,33 @@
 
       if (med.structured) {
         structuredMedicationBox.classList.remove('hidden');
-        const sections = [
+        const safe = value => String(value).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+        const renderList = (items, fallback) => Array.isArray(items) && items.length === 1 && items[0].trim() === '–'
+          ? '<p class="med-info-dash">–</p>'
+          : Array.isArray(items) && items.length
+          ? `<ul class="med-info-list">${items.map(item => `<li>${safe(item).replace(/^(MAXIMAL 5 mg GESAMTDOSIS)/, '<strong>$1</strong>')}</li>`).join('')}</ul>`
+          : `<p class="med-info-placeholder">${fallback}</p>`;
+        const alwaysVisible = [
           ['Indikation', med.indication, 'indication'],
-          ['Kontraindikation', med.contraindication, 'contra'],
+          ['Kontraindikation', med.contraindication, 'contra']
+        ];
+        const accordions = [
+          ['Dosierung', med.dosage, 'neutral'],
+          ['Aufziehanleitung', med.preparation, 'neutral'],
           ['Nebenwirkungen', med.sideEffects, 'sideeffects'],
-          ['Dosierung / Aufziehanleitung', med.dosage, 'neutral']
-        ].filter(([, items]) => Array.isArray(items) && items.length);
-
-        structuredMedicationContent.innerHTML = sections.map(([title, items, boxClass]) => `
-          <section class="med-info-box ${boxClass}">
-            <h3 class="med-info-title">${title}</h3>
-            <ul class="med-info-list">${items.map(item => `<li>${item}</li>`).join('')}</ul>
-          </section>
-        `).join('');
+          ['Wirkung', med.effect, 'neutral']
+        ];
+        structuredMedicationContent.innerHTML =
+          alwaysVisible.map(([title, items, cls]) => `
+            <section class="med-info-box ${cls}">
+              <h3 class="med-info-title">${title}</h3>
+              ${renderList(items, 'Noch nicht strukturiert übertragen – bitte Original-PDF unten beachten.')}
+            </section>`).join('') +
+          accordions.map(([title, items, cls]) => `
+            <details class="med-info-box med-accordion ${cls}" ${title === 'Dosierung' || title === 'Aufziehanleitung' ? 'open' : ''}>
+              <summary>${title}</summary>
+              <div class="med-accordion-content">${renderList(items, 'Noch nicht strukturiert übertragen – bitte Original-PDF unten beachten.')}</div>
+            </details>`).join('');
       } else {
         structuredMedicationBox.classList.add('hidden');
         structuredMedicationContent.innerHTML = '';
@@ -639,7 +1357,7 @@
       if (!('caches' in window)) return;
       const urls = [...algorithms.map(a => a.pdf), ...Object.values(medications).map(m => m.pdf)];
       try {
-        const cache = await caches.open('evm-app-v1');
+        const cache = await caches.open('evm-app-v2');
         await Promise.all(urls.map(url => cache.add(url).catch(() => null)));
       } catch {}
     }
