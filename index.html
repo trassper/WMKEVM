@@ -245,6 +245,7 @@
         </div>
         <div class="pdf-frame-wrap">
           <div id="pdfViewer" class="pdf-viewer">
+            <p id="missingPdfNotice" class="hidden" role="status" style="padding:16px;line-height:1.55;max-width:680px;">Die Original-PDF konnte nicht geladen werden.</p>
             <canvas id="pdfCanvas" class="pdf-canvas"></canvas>
           </div>
         </div>
@@ -292,9 +293,7 @@
       { code: 'K9', title: 'Anaphylaxie', description: 'Allergische Reaktion.', tags: ['Allergie'], pdf: 'pdfs/algorithmen/K9.pdf', meds: ['M6', 'M22', 'M2'], related: ['K5', 'K6', 'K7'] },
       { code: 'K10', title: 'Status Epilepticus', description: 'Krampfanfall.', tags: ['Neurologie'], pdf: 'pdfs/algorithmen/K10.pdf', meds: ['M16', 'M15'], related: [] },
       { code: 'K11', title: 'Schlaganfall', description: 'Stroke Algorithmus.', tags: ['FAST'], pdf: 'pdfs/algorithmen/K11.pdf', meds: [], related: [] },
-      { code: 'K12', title: 'Geburt / Neugeborenes', description: 'Geburt mit Folgepfaden Neugeborenes und APGAR.', tags: ['Geburt'], pdf: 'pdfs/algorithmen/K12.pdf', meds: [], related: ['K13', 'K14', 'APGAR'] },
-      { code: 'K13', title: 'Einsetzende Geburt', description: 'Geburt.', tags: ['Geburt'], pdf: 'pdfs/algorithmen/K13.pdf', meds: [], related: ['K14', 'APGAR'] },
-      { code: 'K14', title: 'Neugeborenes', description: 'Erstversorgung.', tags: ['APGAR'], pdf: 'pdfs/algorithmen/K14.pdf', meds: [], related: ['APGAR'] },
+      { code: 'K13', title: 'Einsetzende Geburt', description: 'Geburt.', tags: ['Geburt'], pdf: 'pdfs/algorithmen/K13.pdf', meds: [], related: ['APGAR'] },
       { code: 'K15', title: 'Post Reanimation', description: 'Nach ROSC.', tags: ['ROSC'], pdf: 'pdfs/algorithmen/K15.pdf', meds: [], related: ['REA'] },
       { code: 'K16', title: 'Schmerz Übersicht', description: 'Schmerzübersicht mit Unteralgorithmen.', tags: ['Analgesie'], pdf: 'pdfs/algorithmen/K16.pdf', meds: [], related: ['K16a', 'K16b', 'K16c', 'K16d', 'K160'] },
       { code: 'K160', title: 'Schmerz bei Kindern', description: 'Schmerztherapie bei Kindern.', tags: ['Kinder', 'Schmerz', 'Analgesie'], pdf: 'pdfs/algorithmen/K160.pdf', meds: ['M9', 'M16'], related: ['K16'] },
@@ -306,12 +305,12 @@
       { code: 'K18', title: 'Sepsis', description: 'Sepsis.', tags: ['Schock'], pdf: 'pdfs/algorithmen/K18.pdf', meds: [], related: [] },
       { code: 'K19', title: 'CO Vergiftung', description: 'Kohlenmonoxid-Vergiftung.', tags: ['CO'], pdf: 'pdfs/algorithmen/K19.pdf', meds: [], related: [] },
       { code: 'REA', title: 'Reanimation', description: 'ALS.', tags: ['Reanimation'], pdf: 'pdfs/algorithmen/REA.pdf', meds: ['M2', 'M3'], related: ['K15'] },
-      { code: 'APGAR', title: 'APGAR Score', description: 'Neugeborenen Score.', tags: ['Score'], pdf: 'pdfs/algorithmen/APGAR.pdf', meds: [], related: ['K14'] },
+      { code: 'APGAR', title: 'APGAR Score', description: 'Neugeborenen Score.', tags: ['Score'], pdf: 'pdfs/algorithmen/APGAR.pdf', meds: [], related: [] },
       { code: 'DOSIS', title: 'Dosiertabelle', description: 'Dosierungen.', tags: ['Dosierung'], pdf: 'pdfs/algorithmen/DOSIS.pdf', meds: [], related: [] },
       { code: 'AUFZIEH', title: 'Aufziehanleitung', description: 'Aufziehen.', tags: ['Zubereitung'], pdf: 'pdfs/algorithmen/AUFZIEH.pdf', meds: [], related: [] },
       { code: 'CPAP', title: 'CPAP Algorithmus', description: 'Unterstützende Beatmung per CPAP.', tags: ['CPAP'], pdf: 'pdfs/algorithmen/CPAP.pdf', meds: [], related: ['K2'] },
-      { code: 'SAUERSTOFF', title: 'Sauerstoffalgorithmus', description: 'Sauerstoffgabe nach Indikation.', tags: ['O2'], pdf: 'pdfs/algorithmen/SAUERSTOFF.pdf', meds: [], related: ['K2', 'K5', 'K6', 'K7'] },
-      { code: 'SCHOCKRAUM', title: 'Schockraumkriterien', description: 'Kriterien für Schockraum-Zuweisung.', tags: ['Trauma'], pdf: 'pdfs/algorithmen/SCHOCKRAUM.pdf', meds: [], related: ['K0b'] }
+      { code: 'SAUERSTOFF', title: 'Sauerstoffalgorithmus', description: 'Sauerstoffgabe nach Indikation.', tags: ['O2'], pdf: 'pdfs/algorithmen/Sauerstoff.pdf', meds: [], related: ['K2', 'K5', 'K6', 'K7'] },
+      { code: 'SCHOCKRAUM', title: 'Schockraumkriterien', description: 'Kriterien für Schockraum-Zuweisung.', tags: ['Trauma'], pdf: 'pdfs/algorithmen/Schockraum.pdf', meds: [], related: ['K0b'] }
     ];
 
     const medications = {
@@ -1191,13 +1190,23 @@
 
     async function loadPdfInApp(url) {
       currentOpenPdf = url;
+      pdfDoc = null;
+      document.getElementById('missingPdfNotice').classList.add('hidden');
+      pdfCanvas.classList.add('hidden');
       pdfPageInfo.textContent = 'Lade PDF…';
       try {
         pdfDoc = await pdfjsLib.getDocument(url).promise;
         currentPage = 1;
+        pdfCanvas.classList.remove('hidden');
         await renderCurrentPage();
       } catch (error) {
-        pdfPageInfo.textContent = 'PDF konnte nicht geladen werden';
+        if (currentOpenPdf !== url) return;
+        pdfPageInfo.textContent = 'Original-PDF nicht verfügbar';
+        const notice = document.getElementById('missingPdfNotice');
+        notice.textContent = 'Die Original-PDF ist nicht erreichbar: ' + url + '. Bitte Dateipfad, Internetverbindung und die freigegebenen PDF-Dateien prüfen.';
+        notice.classList.remove('hidden');
+        pdfPrevButton.disabled = true;
+        pdfNextButton.disabled = true;
         console.error(error);
       }
     }
