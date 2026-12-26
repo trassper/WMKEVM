@@ -1,4 +1,4 @@
-const CACHE_NAME = 'evm-app-v7';
+const CACHE_NAME = 'evm-app-v8';
 
 const APP_SHELL = [
   './',
@@ -25,6 +25,9 @@ self.addEventListener('install', event => {
 
 self.addEventListener('message', event => {
   if (event.data && event.data.type === 'SKIP_WAITING') self.skipWaiting();
+  if (event.data && event.data.type === 'GET_VERSION' && event.ports && event.ports[0]) {
+    event.ports[0].postMessage({ cacheName: CACHE_NAME });
+  }
 });
 
 self.addEventListener('activate', event => {
