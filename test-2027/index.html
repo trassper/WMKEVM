@@ -304,7 +304,7 @@
     </section>
 
     <section id="versionPanel" class="version-panel" aria-label="App-Version und Offline-Status">
-      <h2>Version 2027.1.4-test · Stand: 26.12.2026</h2>
+      <h2>Version 2027.1.5-test · Stand: 28.12.2026</h2>
       <p id="offlineTestStatus" role="status" aria-live="polite">Offline-Status wird geprüft.</p>
       <p id="updateStatus" role="status" aria-live="polite"></p>
       <div class="status-actions">
@@ -1488,7 +1488,26 @@
       });
     }
 
+    // Store the medication overview position only while a detail is open.
+    let medicationOverviewScroll = null;
+    let navigationScrollFrame = 0;
+
+    function scrollAfterNavigation(top) {
+      cancelAnimationFrame(navigationScrollFrame);
+      window.scrollTo(0, top);
+      // Repeat after layout to accommodate mobile Safari/PWA view changes.
+      navigationScrollFrame = requestAnimationFrame(() => {
+        navigationScrollFrame = 0;
+        window.scrollTo(0, top);
+      });
+    }
+
     function setMode(mode) {
+      cancelAnimationFrame(navigationScrollFrame);
+      navigationScrollFrame = 0;
+      const restoreScroll = mode === 'medications' && currentMode === 'medications'
+        && !detailView.classList.contains('hidden') ? medicationOverviewScroll : null;
+      medicationOverviewScroll = null;
       if (!detailView.classList.contains('hidden')) {
         detailView.classList.add('hidden');
         backButton.classList.add('hidden');
@@ -1503,6 +1522,7 @@
       searchInput.placeholder = mode === 'algorithms' ? 'Algorithmus suchen…' : 'Medikament suchen…';
       renderFavoritesBar();
       applySearch();
+      if (restoreScroll !== null) scrollAfterNavigation(restoreScroll);
     }
 
     function renderAlgorithms(filter = '') {
@@ -1546,6 +1566,9 @@
     async function openAlgorithm(code) {
       const algorithm = algorithms.find(item => item.code === code);
       if (!algorithm) return;
+      cancelAnimationFrame(navigationScrollFrame);
+      navigationScrollFrame = 0;
+      medicationOverviewScroll = null;
       clearK3();
       homeAlgorithmsView.classList.add('hidden');
       homeMedicationsView.classList.add('hidden');
@@ -1597,6 +1620,10 @@
     async function openMedication(code) {
       const med = medications[code];
       if (!med) return;
+      if (!homeMedicationsView.classList.contains('hidden')) {
+        medicationOverviewScroll = Math.max(0, window.scrollY);
+      }
+      if (document.activeElement === searchInput) searchInput.blur();
       clearK3();
       homeAlgorithmsView.classList.add('hidden');
       homeMedicationsView.classList.add('hidden');
@@ -1646,7 +1673,9 @@
       }
 
       openPdfExternalButton.onclick = () => openPdfExternal(med.pdf);
-      await loadPdfInApp(med.pdf);
+      const loadingPdf = loadPdfInApp(med.pdf);
+      scrollAfterNavigation(0);
+      await loadingPdf;
     }
 
     function resetDetailSections() {
@@ -1668,15 +1697,14 @@
     }
 
     function goHome() {
-      detailView.classList.add('hidden');
-      backButton.classList.add('hidden');
-      resetDetailSections();
+      const restoreMedicationOverview = currentMode === 'medications'
+        && medicationOverviewScroll !== null && !detailView.classList.contains('hidden');
       setMode(currentMode);
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      if (!restoreMedicationOverview) window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
 
-    const OFFLINE_CACHE_NAME = 'evm-test-2027-v5';
+    const OFFLINE_CACHE_NAME = 'evm-test-2027-v6';
     const PDFJS_URLS = [
       'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.4.168/pdf.min.mjs',
       'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.4.168/pdf.worker.min.mjs'

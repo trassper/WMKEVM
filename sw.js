@@ -1,4 +1,4 @@
-const CACHE_NAME = 'evm-app-v9';
+const CACHE_NAME = 'evm-app-v10';
 
 const APP_SHELL = [
   './',
